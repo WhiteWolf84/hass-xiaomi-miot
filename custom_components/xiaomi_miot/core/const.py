@@ -42,13 +42,6 @@ SUPPORTED_DOMAINS = [
     'alarm_control_panel',
 ]
 
-CLOUD_SERVERS = {
-    'cn': 'Chinese mainland',
-    'tw': 'Taiwan',
-    'de': 'Europe',
-    'i2': 'India',
-    'ru': 'Russia',
-    'sg': 'Singapore',
-    'us': 'United States',
-}
+# Their names are in the translations, under selector.server_country.
+CLOUD_SERVERS = ['cn', 'tw', 'de', 'i2', 'ru', 'sg', 'us']
 

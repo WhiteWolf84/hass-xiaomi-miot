@@ -32,12 +32,7 @@ ZONE_TYPE_WALL = 'wall'
 ZONE_TYPE_NO_SWEEP_AND_MOP = 'no_sweep_and_mop'
 ZONE_TYPE_NO_MOP_ONLY = 'no_mop_only'
 
-ZONE_TYPE_LABELS = {
-    ZONE_TYPE_WALL: 'Virtual Wall',
-    ZONE_TYPE_NO_SWEEP_AND_MOP: 'No Sweep and Mop',
-    ZONE_TYPE_NO_MOP_ONLY: 'No Mop Only',
-}
-LABEL_TO_ZONE_TYPE = {v: k for k, v in ZONE_TYPE_LABELS.items()}
+ZONE_TYPES = (ZONE_TYPE_WALL, ZONE_TYPE_NO_SWEEP_AND_MOP, ZONE_TYPE_NO_MOP_ONLY)
 
 # Same limit the app enforces client-side (checkCountIsExceedLimit) on the
 # combined count of walls + both restricted-area types; not confirmed
@@ -87,9 +82,9 @@ def parse_zone_property_values(regions_raw, walls_raw):
     return regions, walls
 
 
-def describe_zones(regions: list, walls: list):
+def describe_zones(regions: list, walls: list, labels: dict):
     """One (label, kind, index) tuple per existing region/wall, for a "pick
-    one to remove" selector."""
+    one to remove" selector. `labels` names each of the ZONE_TYPES."""
     options = []
     for i, region in enumerate(regions or []):
         zone_type = (
@@ -97,9 +92,9 @@ def describe_zones(regions: list, walls: list):
             if region.get('fb_attr') == FB_ATTR_NO_SWEEP_AND_MOP
             else ZONE_TYPE_NO_MOP_ONLY
         )
-        options.append((f'{ZONE_TYPE_LABELS[zone_type]} #{i}', 'region', i))
+        options.append((f'{labels[zone_type]} #{i}', 'region', i))
     for i, _wall in enumerate(walls or []):
-        options.append((f'{ZONE_TYPE_LABELS[ZONE_TYPE_WALL]} #{i}', 'wall', i))
+        options.append((f'{labels[ZONE_TYPE_WALL]} #{i}', 'wall', i))
     return options
 
 

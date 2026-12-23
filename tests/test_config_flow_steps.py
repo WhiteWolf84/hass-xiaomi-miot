@@ -59,7 +59,7 @@ async def test_user_step_shows_the_action_form(hass):
     assert result['step_id'] == 'user'
     schema = result['data_schema'].schema
     actions = next(v for k, v in schema.items() if str(k) == 'action')
-    assert set(actions.container) == {'account', 'token'}
+    assert set(actions.config['options']) == {'account', 'token'}
 
 
 async def test_customizing_actions_appear_only_with_entities(hass):
@@ -73,7 +73,7 @@ async def test_customizing_actions_appear_only_with_entities(hass):
     actions = next(
         v for k, v in result['data_schema'].schema.items() if str(k) == 'action'
     )
-    assert set(actions.container) == {
+    assert set(actions.config['options']) == {
         'account', 'token', 'customizing_device', 'customizing_entity',
     }
 

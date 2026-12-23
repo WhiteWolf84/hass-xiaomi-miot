@@ -20,6 +20,7 @@ from . import (
     async_setup_config_entry,
     bind_services_to_entries,
 )
+from .core.messages import translated_error
 
 _LOGGER = logging.getLogger(__name__)
 DATA_KEY = f'{ENTITY_DOMAIN}.{DOMAIN}'
@@ -61,17 +62,17 @@ class NumberEntity(XEntity, RestoreNumber):
 
     def _validated_native_value(self, value: float):
         if not math.isfinite(value):
-            raise ServiceValidationError('Number value must be finite')
+            raise translated_error('number_not_finite', ServiceValidationError)
         if self._miot_property and self._miot_property.is_integer:
             if not math.isclose(value, round(value), rel_tol=0, abs_tol=1e-9):
-                raise ServiceValidationError('Number value must be an integer')
+                raise translated_error('number_not_integer', ServiceValidationError)
             # Avoid truncating floating-point representation noise in the converter.
             value = round(value)
         step = self.native_step
         if step and step > 0:
             position = (value - self.native_min_value) / step
             if not math.isclose(position, round(position), rel_tol=0, abs_tol=1e-7):
-                raise ServiceValidationError('Number value does not match the native step')
+                raise translated_error('number_not_step', ServiceValidationError, step=step)
         return value
 
     async def async_set_native_value(self, value: float):

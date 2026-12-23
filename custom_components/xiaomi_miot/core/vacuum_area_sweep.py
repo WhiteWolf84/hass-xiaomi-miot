@@ -28,8 +28,8 @@ def build_area_list(areas: list, x1, y1, x2, y2) -> list:
     return areas
 
 
-def describe_areas(areas: list) -> list:
-    return [f'Area #{i}: ({x1}, {y1}) - ({x2}, {y2})' for i, (x1, y1, x2, y2) in enumerate(areas or [])]
+def describe_areas(areas: list, label: str = 'Area') -> list:
+    return [f'{label} #{i}: ({x1}, {y1}) - ({x2}, {y2})' for i, (x1, y1, x2, y2) in enumerate(areas or [])]
 
 
 def area_sweep_payload(areas: list) -> list:

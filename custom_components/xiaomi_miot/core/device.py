@@ -34,6 +34,7 @@ from .converters import (
     AttrConv, MiotTargetPositionConv, MiotTimePropConv,
 )
 from .coordinator import DataCoordinator
+from .messages import localize
 from .miot_spec import MiotSpec, MiotService, MiotProperty, MiotResults, MiotResult
 from .miio2miot import Miio2MiotHelper
 from .mini_miio import AsyncMiIO
@@ -1321,8 +1322,7 @@ class Device(CustomConfigHelper):
                 'occurrences': offline_times,
             }
             offline_devices[self.info.unique_id] = odd
-            tip = f'Some devices cannot be connected in the LAN, please check their IP ' \
-                  f'and make sure they are in the same subnet as the HA.\n'
+            tip = localize(self.hass, 'offline_message') + '\n'
             for d in offline_devices.values():
                 device = d.get('device')
                 if not device:
@@ -1331,13 +1331,13 @@ class Device(CustomConfigHelper):
             tip += '\n\n'
             url = 'https://github.com/al-one/hass-xiaomi-miot/search' \
                   '?type=issues&q=%22Unable+to+discover+the+device%22'
-            tip += f'[Known issues]({url})'
+            tip += f'[{localize(self.hass, "known_issues")}]({url})'
             url = 'https://github.com/al-one/hass-xiaomi-miot/issues/500#offline'
-            tip += f' | [Learn more]({url})'
+            tip += f' | [{localize(self.hass, "learn_more")}]({url})'
             persistent_notification.async_create(
                 self.hass,
                 tip,
-                'Devices offline',
+                localize(self.hass, 'offline_title'),
                 notification_id,
             )
         self.data['offline_times'] = offline_times

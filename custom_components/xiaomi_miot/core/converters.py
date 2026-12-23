@@ -3,6 +3,8 @@ from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from homeassistant.util import color, percentage
 
+from .messages import localize
+
 if TYPE_CHECKING:
     from .device import Device
     from .miot_spec import MiotService, MiotProperty, MiotAction
@@ -247,21 +249,19 @@ class MiotTimePropConv(MiotPropConv):
 # these labels are empirical data, not sourced from the spec. Any other
 # code just shows as "Unknown fault (code N)" - extend this table as more
 # real faults are observed.
-FAULT_LABELS = {
-    0: 'No Fault',
-    320004: 'Wheel Error (turn the robot upside down and clean the wheels)',
-    210031: 'Clean Water Tank Empty or Not Installed (refill or install it)',
-    210032: 'Dirty Water Tank Full or Not Installed (empty or install the tank)',
-    210013: 'Dust Compartment Not Installed',
-    210002: 'Wheels Suspended (place the robot on a flat, level surface)',
-    210005: "Path Blocked (check for obstacles in the robot's path)",
-    210009: "Couldn't Return to Charging Station (make sure the dock is powered on and its surroundings are clear)",
-}
+FAULT_CODES = (0, 320004, 210031, 210032, 210013, 210002, 210005, 210009)
+
+
+def fault_label(hass, code) -> str:
+    if code in FAULT_CODES:
+        return localize(hass, f'fault_{code}')
+    return localize(hass, 'fault_unknown', code=code)
+
 
 @dataclass
 class MiotFaultLabelConv(MiotPropConv):
     """Translates the raw `fault` code into a human-readable label (see
-    FAULT_LABELS above). The vacuum entity's own state just shows "paused"
+    FAULT_CODES above). The vacuum entity's own state just shows "paused"
     for any hardware fault, with no detail - this is what actually shows
     what's wrong. Read-only; no encode() override needed."""
 
@@ -271,7 +271,7 @@ class MiotFaultLabelConv(MiotPropConv):
         except (TypeError, ValueError):
             BaseConv.decode(self, device, payload, value)
             return
-        BaseConv.decode(self, device, payload, FAULT_LABELS.get(code, f'Unknown fault (code {code})'))
+        BaseConv.decode(self, device, payload, fault_label(device.hass, code))
 
 # `base_station_working_status` (SIID2 PIID18) holds JSON like
 # {"mode":3,"progress":69} while the base station is actively drying/
@@ -280,13 +280,20 @@ class MiotFaultLabelConv(MiotPropConv):
 # that whole period, with no detail on which of the three it actually is.
 # `mode` values are only confirmed by testing so far (1 Drying, 2 Dust
 # Emptying - confirmed via "Empty Dust" button, 3 Mop Washing); extend
-# BASE_STATION_MODE_LABELS as more are identified. This intentionally
+# BASE_STATION_MODES as more are identified. This intentionally
 # doesn't attempt to hide/blank the value outside those periods (that would
 # need reading the sibling `status` property here too, adding real
 # complexity for a cosmetic-only improvement) - a stale reading is still
 # clearly labeled "Base Station Activity", not mistakeable for the main
 # vacuum status.
-BASE_STATION_MODE_LABELS = {1: 'Drying', 2: 'Dust Emptying', 3: 'Mop Washing'}
+BASE_STATION_MODES = (1, 2, 3)
+
+
+def base_station_label(hass, mode) -> str:
+    if mode in BASE_STATION_MODES:
+        return localize(hass, f'base_station_{mode}')
+    return localize(hass, 'base_station_unknown', mode=mode)
+
 
 @dataclass
 class MiotBaseStationModeConv(MiotPropConv):
@@ -299,7 +306,7 @@ class MiotBaseStationModeConv(MiotPropConv):
         if mode is None:
             BaseConv.decode(self, device, payload, None)
             return
-        label = BASE_STATION_MODE_LABELS.get(mode, f'Unknown mode ({mode})')
+        label = base_station_label(device.hass, mode)
         progress = parsed.get('progress')
         if progress is not None:
             label = f'{label} ({progress}%)'

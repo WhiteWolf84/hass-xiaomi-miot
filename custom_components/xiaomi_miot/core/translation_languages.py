@@ -1,6 +1,8 @@
 # https://iot.mi.com/new/doc/tools-and-resources/design/spec/description
 TRANSLATION_LANGUAGES = {
     'it': {
+        'Charge-Full': 'Completamente carico',
+
         'off': 'Spento',
         'idle': 'Inattivo',
         'busy': 'In funzione',
@@ -8,6 +10,8 @@ TRANSLATION_LANGUAGES = {
         'fault': 'Guasto',
 
         '_globals': {
+            'Floor Heating': 'Riscaldamento a pavimento',
+            'Fresh Air': 'Aria fresca',
             'mode': 'Modalità',
             'switch status': 'Interruttore',
             'battery level': 'Livello batteria',
@@ -335,6 +339,12 @@ TRANSLATION_LANGUAGES = {
         'vacuum': {
             'robot cleaner': 'Robot aspirapolvere',
             'robot cleaner status': 'Stato',
+            'robot cleaner mode': 'Modalità di pulizia',
+            'robot cleaner sweep type': 'Tipo di pulizia',
+        },
+        'alarm': {
+            'alarm': 'Allarme',
+            'alarm volume': 'Volume allarme',
         },
         'vacuum.mode': {
             'basic': 'Base',
@@ -343,6 +353,9 @@ TRANSLATION_LANGUAGES = {
             'strong': 'Intenso',
             'turbo': 'Turbo',
             'full speed': 'Massima potenza',
+            'sweep': 'Aspirazione',
+            'sweep and mop': 'Aspirazione e lavaggio',
+            'mop': 'Lavaggio',
         },
         'vacuum.sweep_mop_type': {
             'sweep': 'Aspirazione',
@@ -528,6 +541,58 @@ TRANSLATION_LANGUAGES = {
             'light mode': 'Modalità luce',
             'preset mode': 'Modalità preimpostata',
             'info': 'Informazioni',
+        },
+        'vacuum.status': {
+            'sleep': 'In sospensione',
+            'idle': 'Inattivo',
+            'paused': 'In pausa',
+            'go charging': 'Ritorno alla base',
+            'charging': 'In carica',
+            'sweeping': 'Aspirazione in corso',
+            'sweeping and mopping': 'Aspirazione e lavaggio in corso',
+            'mopping': 'Lavaggio in corso',
+            'upgrading': 'Aggiornamento in corso',
+        },
+        'vacuum.sweep_type': {
+            'Global': 'Completa',
+            'Mop': 'Lavaggio',
+            'Edge': 'Bordi',
+            'Area': 'Area',
+            'Point': 'Punto',
+            'Remote': 'Telecomando',
+            'Explore': 'Esplorazione',
+            'Room': 'Stanza',
+            'Floor': 'Piano',
+        },
+        'sweep': {
+            'sweep door-state': 'Contenitore',
+            'sweep cloth-state': 'Panno',
+            'sweep hypa-life': 'Durata filtro',
+            'sweep mop-life': 'Durata panno',
+            'sweep main-brush-life': 'Durata spazzola principale',
+            'sweep side-brush-life': 'Durata spazzola laterale',
+            'sweep repeat-state': 'Doppia passata',
+            'sweep water_state': 'Inumidimento panno',
+            'sweep cleaning_area': 'Area pulita',
+            'sweep cleaning_time': 'Tempo di pulizia',
+            'sweep pet-recognize': 'Riconoscimento animali',
+            'sweep mop-route': 'Percorso di lavaggio',
+            'sweep ai_recognize': 'Riconoscimento IA',
+            'sweep dirt-recognize': 'Riconoscimento sporco',
+        },
+        'sweep.mop_route': {
+            'Y 字': 'Migliorato',
+            '弓字': 'Normale',
+        },
+        'sweep.door_state': {
+            '无': 'Rimosso',
+            '尘盒': 'Contenitore polvere',
+            '水箱': 'Serbatoio acqua',
+            '二合一水箱': 'Serbatoio combinato',
+        },
+        'sweep.cloth_state': {
+            '没装': 'Non installato',
+            '装了': 'Installato',
         },
     },
 

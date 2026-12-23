@@ -26,7 +26,9 @@ def test_build_and_remove_zone_lists_round_trip():
     )
     assert len(walls) == 1
 
-    options = vacuum_zones.describe_zones(regions, walls)
+    options = vacuum_zones.describe_zones(regions, walls, {
+        vacuum_zones.ZONE_TYPE_NO_MOP_ONLY: "No Mop Only", vacuum_zones.ZONE_TYPE_WALL: "Virtual Wall",
+    })
     assert options == [("No Mop Only #0", "region", 0), ("Virtual Wall #0", "wall", 0)]
 
     regions_after, walls_after = vacuum_zones.remove_zone_lists(regions, walls, "wall", 0)

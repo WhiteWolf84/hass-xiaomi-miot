@@ -34,6 +34,7 @@ from . import (
     async_setup_config_entry,
     bind_services_to_entries,
 )
+from .core.messages import entity_name
 from .core.miot_spec import (
     MiotSpec,
     MiotService,
@@ -461,7 +462,7 @@ class MihomeMessageSensor(MiCoordinatorEntity, BaseEntity, RestoreEntity):
         self.cloud = cloud
         self.message = {}
         self._attr_unique_id = _message_unique_id(cloud)
-        self._attr_name = f'Xiaomi {cloud.user_id} message'
+        self._attr_name = entity_name(hass, ENTITY_DOMAIN, 'mihome_message', user_id=cloud.user_id)
         self._attr_icon = 'mdi:message'
         self._attr_should_poll = False
         self._attr_native_value = None
@@ -596,7 +597,9 @@ class MihomeSceneHistorySensor(MiCoordinatorEntity, BaseEntity, RestoreEntity):
         self.home_id = int(home_id)
         self.owner_user_id = int(owner_user_id)
         self._attr_unique_id = f'{DOMAIN}-mihome-scene-history-{cloud.user_id}_{home_id}'
-        self._attr_name = f'Xiaomi {cloud.user_id}_{home_id} Scene History'
+        self._attr_name = entity_name(
+            hass, ENTITY_DOMAIN, 'mihome_scene_history', user_id=cloud.user_id, home_id=home_id,
+        )
         self._attr_icon = 'mdi:message'
         self._attr_should_poll = False
         self._attr_native_value = None

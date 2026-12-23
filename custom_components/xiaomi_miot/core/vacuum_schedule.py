@@ -32,8 +32,9 @@ SCHEDULE_ALL_DAY_BITS = 0x7F
 
 # clean_conf.mode lines up with the same enum as the built-in
 # sweep_mop_type property/select.
-SCHEDULE_MODE_LABELS = {1: 'Sweep', 2: 'Mop', 3: 'Sweep Mop', 4: 'Sweep Before Mopping'}
-SCHEDULE_LABEL_TO_MODE = {v: k for k, v in SCHEDULE_MODE_LABELS.items()}
+# The names are the options of the select, translated by Home Assistant.
+SCHEDULE_MODES = {1: 'sweep', 2: 'mop', 3: 'sweep_mop', 4: 'sweep_before_mop'}
+SCHEDULE_MODE_VALUES = {v: k for k, v in SCHEDULE_MODES.items()}
 
 
 def decode_schedule(value) -> dict:
@@ -76,13 +77,13 @@ def set_schedule_time(data: dict, hour: int, minute: int) -> dict:
     return data
 
 
-def schedule_mode_label(data: dict) -> str:
+def schedule_mode(data: dict) -> str:
     conf = (data.get('clean_conf') or [{}])[0]
-    return SCHEDULE_MODE_LABELS.get(conf.get('mode'), SCHEDULE_MODE_LABELS[1])
+    return SCHEDULE_MODES.get(conf.get('mode'), SCHEDULE_MODES[1])
 
 
-def set_schedule_mode(data: dict, label: str) -> dict:
-    mode = SCHEDULE_LABEL_TO_MODE.get(label)
+def set_schedule_mode(data: dict, name: str) -> dict:
+    mode = SCHEDULE_MODE_VALUES.get(name)
     if mode is None:
         return data
     conf = dict((data.get('clean_conf') or [{}])[0])

@@ -51,19 +51,19 @@ def test_set_schedule_time_packs_hour_and_minute():
     assert vs.schedule_time(data) == (6, 5)
 
 
-def test_schedule_mode_label_maps_confirmed_values():
-    assert vs.schedule_mode_label(CONFIRMED_SCHEDULE_SAMPLE) == 'Sweep'
-    assert vs.schedule_mode_label({'clean_conf': [{'mode': 3}]}) == 'Sweep Mop'
+def test_schedule_mode_maps_confirmed_values():
+    assert vs.schedule_mode(CONFIRMED_SCHEDULE_SAMPLE) == 'sweep'
+    assert vs.schedule_mode({'clean_conf': [{'mode': 3}]}) == 'sweep_mop'
     # Unmapped/missing mode falls back to the same default the device
     # itself defaults to (mode 1) rather than erroring.
-    assert vs.schedule_mode_label({}) == 'Sweep'
+    assert vs.schedule_mode({}) == 'sweep'
 
 
 def test_set_schedule_mode_writes_the_numeric_mode_and_preserves_mop():
-    data = vs.set_schedule_mode(dict(CONFIRMED_SCHEDULE_SAMPLE), 'Sweep Mop')
+    data = vs.set_schedule_mode(dict(CONFIRMED_SCHEDULE_SAMPLE), 'sweep_mop')
     assert data['clean_conf'] == [{'mode': 3, 'mop': 1}]
-    # Unknown label is a no-op rather than corrupting the existing config.
-    unchanged = vs.set_schedule_mode(dict(CONFIRMED_SCHEDULE_SAMPLE), 'Not A Real Mode')
+    # Unknown name is a no-op rather than corrupting the existing config.
+    unchanged = vs.set_schedule_mode(dict(CONFIRMED_SCHEDULE_SAMPLE), 'not_a_real_mode')
     assert unchanged == CONFIRMED_SCHEDULE_SAMPLE
 
 

@@ -123,7 +123,9 @@
                     "video_attribute": "Camera video attribute (stream quality)",
                     "yeelight_smooth_off": "Yeelight smooth transition on turn off (ms)",
                     "yeelight_smooth_on": "Yeelight smooth transition on turn on (ms)",
-                    "bool2selects": "Customize options"
+                    "bool2selects": "Customize options",
+                    "main_service": "MIoT service used for the main entity",
+                    "mode_property": "Property used as mode"
                 }
             },
             "reauth_password": {
@@ -252,6 +254,39 @@
         "button": {
             "info": {
                 "name": "Info"
+            },
+            "clean_room": {
+                "name": "Clean Room: {name}"
+            },
+            "clean_selected_rooms": {
+                "name": "Clean Selected Rooms"
+            },
+            "add_zone": {
+                "name": "Add Zone"
+            },
+            "remove_zone": {
+                "name": "Remove Zone"
+            },
+            "save_map": {
+                "name": "Save Current Map"
+            },
+            "restore_map_backup": {
+                "name": "Restore Map Backup"
+            },
+            "delete_map": {
+                "name": "Delete Selected Map"
+            },
+            "use_map": {
+                "name": "Use Map: {name}"
+            },
+            "add_area": {
+                "name": "Add Area"
+            },
+            "clear_areas": {
+                "name": "Clear Areas"
+            },
+            "clean_areas": {
+                "name": "Clean Areas Now"
             }
         },
         "sensor": {
@@ -323,6 +358,39 @@
                     "breaking": "Break-in",
                     "stuck": "Stuck"
                 }
+            },
+            "extra_cleaning_progress": {
+                "name": "Cleaning Progress"
+            },
+            "extra_last_clean_time": {
+                "name": "Last Clean Time"
+            },
+            "extra_statistical_clean_area": {
+                "name": "Total Cleaning Area"
+            },
+            "extra_water_tank_status": {
+                "name": "Water Tank Status"
+            },
+            "extra_sewage_tank_status": {
+                "name": "Sewage Tank Status"
+            },
+            "extra_fault": {
+                "name": "Fault Status"
+            },
+            "extra_base_station_working_status": {
+                "name": "Base Station Activity"
+            },
+            "extra_status_detail": {
+                "name": "Status Detail"
+            },
+            "extra_progress_detail": {
+                "name": "Progress Detail"
+            },
+            "mihome_message": {
+                "name": "Xiaomi {user_id} message"
+            },
+            "mihome_scene_history": {
+                "name": "Xiaomi {user_id}_{home_id} Scene History"
             }
         },
         "binary_sensor": {
@@ -339,6 +407,42 @@
             },
             "physical_controls_locked-physical_controls_locked": {
                 "name": "Child Lock"
+            },
+            "select_room": {
+                "name": "Select Room: {name}"
+            },
+            "schedule_enabled": {
+                "name": "Schedule Enabled"
+            },
+            "schedule_day_monday": {
+                "name": "Schedule Day: Monday"
+            },
+            "schedule_day_tuesday": {
+                "name": "Schedule Day: Tuesday"
+            },
+            "schedule_day_wednesday": {
+                "name": "Schedule Day: Wednesday"
+            },
+            "schedule_day_thursday": {
+                "name": "Schedule Day: Thursday"
+            },
+            "schedule_day_friday": {
+                "name": "Schedule Day: Friday"
+            },
+            "schedule_day_saturday": {
+                "name": "Schedule Day: Saturday"
+            },
+            "schedule_day_sunday": {
+                "name": "Schedule Day: Sunday"
+            },
+            "map_show_base": {
+                "name": "Map Show Charging Station"
+            },
+            "map_show_robot": {
+                "name": "Map Show Robot Position"
+            },
+            "map_show_zones": {
+                "name": "Map Show Zones And Walls"
             }
         },
         "select": {
@@ -374,11 +478,61 @@
                     "scene": "Scene",
                     "music": "Music"
                 }
+            },
+            "zone_type": {
+                "name": "Zone Type",
+                "state": {
+                    "wall": "Virtual Wall",
+                    "no_sweep_and_mop": "No Sweep and Mop",
+                    "no_mop_only": "No Mop Only"
+                }
+            },
+            "zone_to_remove": {
+                "name": "Zone to Remove"
+            },
+            "map_to_delete": {
+                "name": "Map to Delete"
+            },
+            "schedule_mode": {
+                "name": "Schedule Mode",
+                "state": {
+                    "sweep": "Sweep",
+                    "mop": "Mop",
+                    "sweep_mop": "Sweep Mop",
+                    "sweep_before_mop": "Sweep Before Mopping"
+                }
+            },
+            "areas_queued": {
+                "name": "Areas Queued"
             }
         },
         "number": {
             "pet_drinking_fountain-out_water_interval": {
                 "name": "Water Interval"
+            },
+            "zone_x1": {
+                "name": "Zone X1"
+            },
+            "zone_y1": {
+                "name": "Zone Y1"
+            },
+            "zone_x2": {
+                "name": "Zone X2"
+            },
+            "zone_y2": {
+                "name": "Zone Y2"
+            },
+            "area_x1": {
+                "name": "Area X1"
+            },
+            "area_y1": {
+                "name": "Area Y1"
+            },
+            "area_x2": {
+                "name": "Area X2"
+            },
+            "area_y2": {
+                "name": "Area Y2"
             }
         },
         "climate": {
@@ -481,6 +635,30 @@
                         }
                     }
                 }
+            }
+        },
+        "text": {
+            "rename_room": {
+                "name": "Rename Room: {name}"
+            },
+            "rename_map": {
+                "name": "Rename Map: {name}"
+            }
+        },
+        "time": {
+            "dnd_start": {
+                "name": "DND Start"
+            },
+            "dnd_end": {
+                "name": "DND End"
+            },
+            "schedule_time": {
+                "name": "Schedule Time"
+            }
+        },
+        "camera": {
+            "map": {
+                "name": "Map"
             }
         }
     },
@@ -717,5 +895,194 @@
                 }
             }
         }
+    },
+    "selector": {
+        "action": {
+            "options": {
+                "account": "Add devices using Mi Account",
+                "token": "Add device using host/token",
+                "customizing_device": "Customizing device (recommended)",
+                "customizing_entity": "Customizing entity"
+            }
+        },
+        "conn_mode": {
+            "options": {
+                "auto": "Automatic",
+                "local": "Local",
+                "cloud": "Cloud"
+            }
+        },
+        "filter_mode": {
+            "options": {
+                "exclude": "Exclude",
+                "include": "Include"
+            }
+        },
+        "server_country": {
+            "options": {
+                "cn": "Chinese mainland",
+                "tw": "Taiwan",
+                "de": "Europe",
+                "i2": "India",
+                "ru": "Russia",
+                "sg": "Singapore",
+                "us": "United States"
+            }
+        },
+        "bool2selects": {
+            "options": {
+                "auto_cloud": "Switch to the cloud when local fails",
+                "ignore_offline": "Do not report the device as offline",
+                "miot_local": "Force the local connection",
+                "miot_cloud": "Force the cloud connection",
+                "miot_cloud_write": "Write properties through the cloud",
+                "miot_cloud_action": "Run actions through the cloud",
+                "check_lan": "Check the LAN connection in cloud mode",
+                "unreadable_properties": "Include write-only properties",
+                "reverse_state": "Reverse the state",
+                "color_temp_reverse": "Reverse the color temperature",
+                "keep_streaming": "Keep updating the stream address",
+                "use_rtsp_stream": "Use the RTSP stream",
+                "use_alarm_playlist": "Use the alarm playlist",
+                "use_motion_stream": "Use the motion video as stream",
+                "sub_motion_stream": "Add a camera for the motion video",
+                "ignore_fan_switch": "Ignore the fan switch",
+                "target2current_temp": "Use the target temperature as the current one",
+                "motor_reverse": "Reverse the motor direction",
+                "auto_position_reverse": "Reverse the position automatically",
+                "position_reverse": "Reverse the position",
+                "target2current_position": "Use the target position as the current one",
+                "turn_off_screen": "Turn off only the screen",
+                "xiaoai_silent": "Send commands to Xiaoai silently",
+                "restore_state": "Restore the state after a restart",
+                "silent_execution": "Execute silently"
+            }
+        }
+    },
+    "exceptions": {
+        "action_not_supported": {
+            "message": "Action not supported by this device: {action}"
+        },
+        "room_sweep_failed": {
+            "message": "Failed to start room sweep: {reason}"
+        },
+        "room_name_empty": {
+            "message": "Room name must not be empty"
+        },
+        "room_rename_failed": {
+            "message": "Failed to rename room: {reason}"
+        },
+        "zone_points_equal": {
+            "message": "Set two different points (Zone X1/Y1/X2/Y2) before adding"
+        },
+        "zone_limit": {
+            "message": "Limit of {limit} zones/walls total reached (same limit the app enforces)"
+        },
+        "zone_not_selected": {
+            "message": "No zone selected in \"Zone to Remove\""
+        },
+        "zone_not_found": {
+            "message": "Zone not found - the list may have changed, try refreshing the selection"
+        },
+        "zones_write_failed": {
+            "message": "Failed to write zones: {reason}"
+        },
+        "walls_write_failed": {
+            "message": "Failed to write walls: {reason}"
+        },
+        "map_action_failed": {
+            "message": "Map action \"{action}\" failed: {reason}"
+        },
+        "map_name_empty": {
+            "message": "Map name must not be empty"
+        },
+        "map_limit": {
+            "message": "Limit of {limit} saved maps reached (same limit the app enforces)"
+        },
+        "map_no_backup": {
+            "message": "No backup available for the current map"
+        },
+        "map_not_selected": {
+            "message": "No map selected in \"Map to Delete\""
+        },
+        "map_not_found": {
+            "message": "Map not found - the list may have changed, try refreshing the selection"
+        },
+        "map_in_use": {
+            "message": "Cannot delete the currently active map - switch to a different map first"
+        },
+        "dnd_write_failed": {
+            "message": "Failed to set do not disturb: {reason}"
+        },
+        "schedule_write_failed": {
+            "message": "Failed to write schedule: {reason}"
+        },
+        "area_points_equal": {
+            "message": "Set two different points (Area X1/Y1/X2/Y2) before adding"
+        },
+        "area_limit": {
+            "message": "Limit of {limit} areas at once reached (same limit the app enforces)"
+        },
+        "area_none": {
+            "message": "No areas queued - add up to {limit} with \"Add Area\" first"
+        },
+        "area_sweep_failed": {
+            "message": "Failed to start area sweep: {reason}"
+        },
+        "number_not_finite": {
+            "message": "Number value must be finite"
+        },
+        "number_not_integer": {
+            "message": "Number value must be an integer"
+        },
+        "number_not_step": {
+            "message": "Number value does not match the native step ({step})"
+        },
+        "cloud_not_supported": {
+            "message": "Xiaomi cloud not supported for this entity"
+        },
+        "cloud_sid_not_supported": {
+            "message": "Xiaomi cloud SID not supported"
+        },
+        "cloud_unavailable": {
+            "message": "Xiaomi cloud is unavailable"
+        }
+    },
+    "common": {
+        "no_response": "no response",
+        "room": "Room {id}",
+        "map": "Map {id}",
+        "area": "Area",
+        "none": "(none)",
+        "zone_wall": "Virtual Wall",
+        "zone_no_sweep_and_mop": "No Sweep and Mop",
+        "zone_no_mop_only": "No Mop Only",
+        "fault_0": "No Fault",
+        "fault_320004": "Wheel Error (turn the robot upside down and clean the wheels)",
+        "fault_210031": "Clean Water Tank Empty or Not Installed (refill or install it)",
+        "fault_210032": "Dirty Water Tank Full or Not Installed (empty or install the tank)",
+        "fault_210013": "Dust Compartment Not Installed",
+        "fault_210002": "Wheels Suspended (place the robot on a flat, level surface)",
+        "fault_210005": "Path Blocked (check for obstacles in the robot's path)",
+        "fault_210009": "Couldn't Return to Charging Station (make sure the dock is powered on and its surroundings are clear)",
+        "fault_unknown": "Unknown fault (code {code})",
+        "base_station_1": "Drying",
+        "base_station_2": "Dust Emptying",
+        "base_station_3": "Mop Washing",
+        "base_station_unknown": "Unknown mode ({mode})",
+        "remote_learn_title": "Remote learn result",
+        "offline_title": "Devices offline",
+        "offline_message": "Some devices cannot be connected in the LAN, please check their IP and make sure they are in the same subnet as the HA.",
+        "known_issues": "Known issues",
+        "learn_more": "Learn more",
+        "auth_failed_title": "Xiaomi Miot Warning",
+        "auth_failed_message": "Xiaomi account: {user_id} auth failed, Your Xiaomi account login status has expired, Please login again through [integrated configuration]({url}).",
+        "local_mode_warning": "In the local mode, all included devices will be connected via the local miot protocol. If devices that do not support the local miot protocol are included, they will be unavailable. It is recommended to include only [the devices that support the local mode]({url}).",
+        "enter_password": "Please enter your password",
+        "no_entities": "None entities in `{domain}`",
+        "customizing_entity_warning": "The customization of entity may be deprecated in the future, it is recommended to customize the device through the device model.",
+        "need_help": "Need Help",
+        "customizes_title": "Xiaomi: Customizes",
+        "no_options": "No customizable options are available."
     }
 }

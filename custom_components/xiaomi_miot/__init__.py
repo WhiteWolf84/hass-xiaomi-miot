@@ -36,6 +36,7 @@ from homeassistant.helpers.service import async_register_admin_service
 import homeassistant.helpers.device_registry as dr
 import homeassistant.helpers.config_validation as cv
 
+from .core.messages import entity_name
 from .core.const import *
 from .core.naming import entity_own_name
 from .core.utils import DeviceException, slugify_object_id, wildcard_models
@@ -1255,7 +1256,9 @@ class BaseSubEntity(BaseEntity):
         self._supported_features = int(self._option.get('supported_features', 0))
         self._attr_entity_category = self.custom_config('entity_category', self._option.get('entity_category'))
         self._attr_native_unit_of_measurement = self._option.get('unit')
-        self._attr_translation_key = self.custom_config('translation_key') or attr
+        self._attr_translation_key = (
+            self.custom_config('translation_key') or self._option.get('translation_key') or attr
+        )
         self._extra_attrs = {
             'entity_class': self.__class__.__name__,
             'parent_entity_id': parent.entity_id,
@@ -1293,6 +1296,10 @@ class BaseSubEntity(BaseEntity):
 
     @property
     def name(self):
+        if key := self._option.get('translation_key'):
+            return entity_name(
+                self.hass, self._option['domain'], key, **self._option.get('translation_placeholders', {}),
+            )
         return self.entity_name_without_device(self._name)
 
     @property

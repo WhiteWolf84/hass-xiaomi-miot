@@ -26,6 +26,7 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.components import persistent_notification
 
 from .const import DOMAIN, CONF_XIAOMI_CLOUD
+from .messages import localize
 from .utils import RC4, aiohttp_retry, local_zone, logger_filter
 from micloud import miutils
 from micloud.micloudexception import MiCloudException
@@ -230,9 +231,8 @@ class MiotCloud(micloud.MiCloud):
             lnk = f'/config/integrations/integration/{DOMAIN}'
             persistent_notification.create(
                 self.hass,
-                f'Xiaomi account: {self.user_id} auth failed, '
-                f'Your Xiaomi account login status has expired, Please login again through [integrated configuration]({lnk}).',
-                'Xiaomi Miot Warning',
+                localize(self.hass, 'auth_failed_message', user_id=self.user_id, url=lnk),
+                localize(self.hass, 'auth_failed_title'),
                 nid,
             )
         elif need_verify:

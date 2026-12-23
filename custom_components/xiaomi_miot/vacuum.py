@@ -17,7 +17,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.components.time import TimeEntity
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import callback
-from homeassistant.exceptions import HomeAssistantError, TemplateError
+from homeassistant.exceptions import TemplateError
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.template import Template
@@ -40,8 +40,8 @@ from .core.miot_spec import (
 )
 from .core.vacuum_zones import (
     ZONE_TYPE_NO_SWEEP_AND_MOP,
-    ZONE_TYPE_LABELS,
-    LABEL_TO_ZONE_TYPE,
+    MAX_TOTAL_SHAPES,
+    ZONE_TYPES,
     build_zone_lists,
     remove_zone_lists,
     zone_write_payloads,
@@ -64,14 +64,14 @@ from .core.vacuum_schedule import (
     set_schedule_enabled,
     schedule_time,
     set_schedule_time,
-    schedule_mode_label,
+    schedule_mode,
     set_schedule_mode,
     schedule_day_enabled,
     set_schedule_day,
     unpack_dnd_schedule,
     pack_dnd_schedule,
     SCHEDULE_DAY_BITS,
-    SCHEDULE_MODE_LABELS,
+    SCHEDULE_MODES,
 )
 from .core.vacuum_area_sweep import (
     MAX_AREAS,
@@ -79,7 +79,8 @@ from .core.vacuum_area_sweep import (
     describe_areas,
     area_sweep_payload,
 )
-from .core.converters import FAULT_LABELS, BASE_STATION_MODE_LABELS
+from .core.converters import base_station_label, fault_label
+from .core.messages import localize, translated_error
 from .core.vacuum_map import VacuumMapClient, VacuumMapError, vacuum_map_cloud_scope
 
 _LOGGER = logging.getLogger(__name__)
@@ -920,7 +921,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
                 except (TypeError, ValueError):
                     cached = await store.async_load()
                     return [(r[0], r[1]) for r in cached] if cached else []
-                rooms = [(r['id'], r.get('name') or f'Room {r["id"]}') for r in data.get('rooms', [])]
+                rooms = [(r['id'], r.get('name') or localize(self.hass, 'room', id=r['id'])) for r in data.get('rooms', [])]
                 if rooms:
                     await store.async_save(rooms)
                 return rooms
@@ -954,7 +955,8 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         for room_id, room_name in rooms:
             sub = f'clean_room_{room_id}'
             self._subs[sub] = ButtonSubEntity(self, sub, option={
-                'name': f'{self.device_name} Clean Room: {room_name}',
+                'translation_key': 'clean_room',
+                'translation_placeholders': {'name': room_name},
                 'async_press_action': self._async_clean_rooms,
                 'press_kwargs': {'room_ids': [room_id]},
             })
@@ -962,7 +964,8 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
             sub = f'select_room_{room_id}'
             self._subs[sub] = _StagingSwitch(self, sub, option={
-                'name': f'{self.device_name} Select Room: {room_name}',
+                'translation_key': 'select_room',
+                'translation_placeholders': {'name': room_name},
             })
             room_switches[room_id] = self._subs[sub]
             new_switches.append(self._subs[sub])
@@ -970,7 +973,8 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             if rename_action and add_texts:
                 sub = f'rename_room_{room_id}'
                 self._subs[sub] = TextSubEntity(self, sub, option={
-                    'name': f'{self.device_name} Rename Room: {room_name}',
+                    'translation_key': 'rename_room',
+                    'translation_placeholders': {'name': room_name},
                     'native_value': room_name,
                     'async_set_value_action': self._make_rename_room_action(room_id, rename_action),
                 })
@@ -980,7 +984,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         if sweep_action:
             sub = 'clean_selected_rooms'
             self._subs[sub] = ButtonSubEntity(self, sub, option={
-                'name': f'{self.device_name} Clean Selected Rooms',
+                'translation_key': 'clean_selected_rooms',
                 'async_press_action': self._async_clean_selected_rooms,
                 'press_kwargs': {'room_switches': room_switches},
             })
@@ -1003,8 +1007,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             # button press returned False with no exception, no log at the
             # default level, and the room switches were reset to off right
             # after regardless, giving no indication anything went wrong.
-            reason = (result.error or result.spec_error) if result else 'no response'
-            raise HomeAssistantError(f'Failed to start room sweep: {reason}')
+            raise self._failed('room_sweep_failed', result)
         return True
 
     async def _async_clean_selected_rooms(self, room_switches, **kwargs):
@@ -1023,18 +1026,23 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         async def _do_rename(entity, value):
             name = value.strip()
             if not name:
-                raise HomeAssistantError('Room name must not be empty')
+                raise translated_error('room_name_empty')
             payload = json.dumps({'room_attrs': [{'id': room_id, 'room_name': name}]})
             result = await self.async_call_action(rename_action, [payload])
             if not result or not result.is_success:
-                raise HomeAssistantError(f'Failed to rename room: {result.error if result else "no response"}')
+                raise self._failed('room_rename_failed', result)
             # Optimistic update: the device doesn't reflect this write back
             # into room_information synchronously, so re-reading it right
             # after the write can still return the pre-rename value.
             entity._attr_native_value = name
-            entity._name = f'{self.device_name} Rename Room: {name}'
+            entity._option['translation_placeholders'] = {'name': name}
             _write_if_added(entity)
         return _do_rename
+
+    def _failed(self, key, result, **placeholders):
+        """The error for something the device refused or did not answer."""
+        reason = (result.error or result.spec_error) if result else None
+        return translated_error(key, reason=reason or localize(self.hass, 'no_response'), **placeholders)
 
     # -- Shared local-property read helper --------------------------------
 
@@ -1112,34 +1120,31 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         coord_option = {'min': -20000, 'max': 20000, 'step': 10, 'native_value': 0}
         new_numbers = []
-        for key, label in (
-            ('zone_x1', 'Zone X1'), ('zone_y1', 'Zone Y1'),
-            ('zone_x2', 'Zone X2'), ('zone_y2', 'Zone Y2'),
-        ):
+        for key in ('zone_x1', 'zone_y1', 'zone_x2', 'zone_y2'):
             self._subs[key] = NumberSubEntity(self, key, option={
                 **coord_option,
-                'name': f'{self.device_name} {label}',
+                'translation_key': key,
             })
             new_numbers.append(self._subs[key])
         add_numbers(new_numbers, update_before_add=False)
 
         self._subs['zone_type'] = _StagingSelect(self, 'zone_type', option={
-            'name': f'{self.device_name} Zone Type',
-            'options': list(ZONE_TYPE_LABELS.values()),
-            'current_option': ZONE_TYPE_LABELS[ZONE_TYPE_NO_SWEEP_AND_MOP],
+            'translation_key': 'zone_type',
+            'options': list(ZONE_TYPES),
+            'current_option': ZONE_TYPE_NO_SWEEP_AND_MOP,
         })
         self._subs['zone_to_remove'] = _StagingSelect(self, 'zone_to_remove', option={
-            'name': f'{self.device_name} Zone to Remove',
+            'translation_key': 'zone_to_remove',
             'options_getter': self._describe_current_zones,
         })
         add_selects([self._subs['zone_type'], self._subs['zone_to_remove']], update_before_add=False)
 
         self._subs['add_zone'] = ButtonSubEntity(self, 'add_zone', option={
-            'name': f'{self.device_name} Add Zone',
+            'translation_key': 'add_zone',
             'async_press_action': self._async_add_zone,
         })
         self._subs['remove_zone'] = ButtonSubEntity(self, 'remove_zone', option={
-            'name': f'{self.device_name} Remove Zone',
+            'translation_key': 'remove_zone',
             'async_press_action': self._async_remove_zone,
         })
         add_buttons([self._subs['add_zone'], self._subs['remove_zone']], update_before_add=False)
@@ -1154,21 +1159,24 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
     def _current_zone_type(self):
         select = self._subs.get('zone_type')
-        label = select.current_option if select else None
-        return LABEL_TO_ZONE_TYPE.get(label, ZONE_TYPE_NO_SWEEP_AND_MOP)
+        return (select.current_option if select else None) or ZONE_TYPE_NO_SWEEP_AND_MOP
 
     def _describe_current_zones(self):
-        return [label for label, _kind, _index in describe_zones(self._zone_regions, self._zone_walls)]
+        return [label for label, _kind, _index in self._zone_descriptions()]
+
+    def _zone_descriptions(self):
+        labels = {typ: localize(self.hass, f'zone_{typ}') for typ in ZONE_TYPES}
+        return describe_zones(self._zone_regions, self._zone_walls, labels)
 
     async def _async_add_zone(self, **kwargs):
         x1, y1, x2, y2 = self._zone_numbers()
         if x1 == x2 and y1 == y2:
-            raise HomeAssistantError('Set two different points (Zone X1/Y1/X2/Y2) before adding')
+            raise translated_error('zone_points_equal')
         zone_type = self._current_zone_type()
         try:
             regions, walls = build_zone_lists(self._zone_regions, self._zone_walls, zone_type, x1, y1, x2, y2)
         except ValueError as exc:
-            raise HomeAssistantError(str(exc)) from exc
+            raise translated_error('zone_limit', limit=MAX_TOTAL_SHAPES) from exc
         await self._async_write_zones(regions, walls)
 
         # Reset the staging inputs so the editor is ready for the next zone.
@@ -1182,18 +1190,18 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         select = self._subs.get('zone_to_remove')
         selected = select.current_option if select else None
         if not selected:
-            raise HomeAssistantError('No zone selected in "Zone to Remove"')
+            raise translated_error('zone_not_selected')
         match = next(
-            ((kind, index) for label, kind, index in describe_zones(self._zone_regions, self._zone_walls) if label == selected),
+            ((kind, index) for label, kind, index in self._zone_descriptions() if label == selected),
             None,
         )
         if match is None:
-            raise HomeAssistantError('Zone not found - the list may have changed, try refreshing the selection')
+            raise translated_error('zone_not_found')
         kind, index = match
         try:
             regions, walls = remove_zone_lists(self._zone_regions, self._zone_walls, kind, index)
         except ValueError as exc:
-            raise HomeAssistantError(str(exc)) from exc
+            raise translated_error('zone_not_found') from exc
         await self._async_write_zones(regions, walls)
         return True
 
@@ -1203,12 +1211,12 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             self._zone_regions_prop.siid, self._zone_regions_prop.iid, regions_payload,
         )
         if not result or not result.is_success:
-            raise HomeAssistantError(f'Failed to write zones: {result.error if result else "no response"}')
+            raise self._failed('zones_write_failed', result)
         result = await self.async_set_miot_property(
             self._zone_walls_prop.siid, self._zone_walls_prop.iid, walls_payload,
         )
         if not result or not result.is_success:
-            raise HomeAssistantError(f'Failed to write walls: {result.error if result else "no response"}')
+            raise self._failed('walls_write_failed', result)
 
         # Optimistic update: the write above already confirmed success, so
         # the local cache is updated straight away instead of re-reading the
@@ -1274,7 +1282,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         sub = 'save_map'
         self._subs[sub] = ButtonSubEntity(self, sub, option={
-            'name': f'{self.device_name} Save Current Map',
+            'translation_key': 'save_map',
             'async_press_action': self._async_save_map,
         })
         new_buttons.append(self._subs[sub])
@@ -1284,21 +1292,21 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         if backup is not None:
             sub = 'restore_map_backup'
             self._subs[sub] = ButtonSubEntity(self, sub, option={
-                'name': f'{self.device_name} Restore Map Backup',
+                'translation_key': 'restore_map_backup',
                 'async_press_action': self._async_restore_map_backup,
             })
             new_buttons.append(self._subs[sub])
 
         if add_selects and len(saved_maps(self._maps)) > 1:
             self._subs['map_to_delete'] = _StagingSelect(self, 'map_to_delete', option={
-                'name': f'{self.device_name} Map to Delete',
+                'translation_key': 'map_to_delete',
                 'options_getter': self._describe_deletable_maps,
             })
             add_selects([self._subs['map_to_delete']], update_before_add=False)
 
             sub = 'delete_map'
             self._subs[sub] = ButtonSubEntity(self, sub, option={
-                'name': f'{self.device_name} Delete Selected Map',
+                'translation_key': 'delete_map',
                 'async_press_action': self._async_delete_map,
             })
             new_buttons.append(self._subs[sub])
@@ -1307,12 +1315,16 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         if new_texts and add_texts:
             add_texts(new_texts, update_before_add=False)
 
+    def _map_label(self, entry):
+        return map_label(entry, localize(self.hass, 'map', id=entry.get('map_id')))
+
     def _add_use_map_button(self, entry):
         from .button import ButtonSubEntity
         map_id = entry.get('map_id')
         sub = f'use_map_{map_id}'
         self._subs[sub] = ButtonSubEntity(self, sub, option={
-            'name': f'{self.device_name} Use Map: {map_label(entry)}',
+            'translation_key': 'use_map',
+            'translation_placeholders': {'name': self._map_label(entry)},
             'async_press_action': self._async_use_map,
             'press_kwargs': {'map_id': map_id},
         })
@@ -1323,8 +1335,9 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         map_id = entry.get('map_id')
         sub = f'rename_map_{map_id}'
         self._subs[sub] = TextSubEntity(self, sub, option={
-            'name': f'{self.device_name} Rename Map: {map_label(entry)}',
-            'native_value': map_label(entry),
+            'translation_key': 'rename_map',
+            'translation_placeholders': {'name': self._map_label(entry)},
+            'native_value': self._map_label(entry),
             'async_set_value_action': self._make_rename_map_action(map_id),
         })
         return self._subs[sub]
@@ -1335,11 +1348,10 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
     async def _async_call_map_action(self, name, params=None):
         act = self._map_action(name)
         if not act:
-            raise HomeAssistantError(f'Action not supported by this device: {name}')
+            raise translated_error('action_not_supported', action=name)
         result = await self.async_call_action(act, params if params is not None else [])
         if not result or not result.is_success:
-            label = name.replace('_', ' ')
-            raise HomeAssistantError(f'Failed to {label}: {result.error if result else "no response"}')
+            raise self._failed('map_action_failed', result, action=name)
         return result
 
     async def _async_use_map(self, map_id, **kwargs):
@@ -1354,19 +1366,19 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         async def _do_rename(entity, value):
             name = value.strip()
             if not name:
-                raise HomeAssistantError('Map name must not be empty')
+                raise translated_error('map_name_empty')
             await self._async_call_map_action('set_map_name', [set_map_name_payload(map_id, name)])
             for m in self._maps:
                 if m.get('map_id') == map_id:
                     m['map_name'] = name
             entity._attr_native_value = name
-            entity._name = f'{self.device_name} Rename Map: {name}'
+            entity._option['translation_placeholders'] = {'name': name}
             _write_if_added(entity)
         return _do_rename
 
     async def _async_save_map(self, **kwargs):
         if len(saved_maps(self._maps)) >= MAX_SAVED_MAPS:
-            raise HomeAssistantError(f'Limit of {MAX_SAVED_MAPS} saved maps reached (same limit the app enforces)')
+            raise translated_error('map_limit', limit=MAX_SAVED_MAPS)
         await self._async_call_map_action('save_map')
         await self._async_refresh_maps_after_save()
         return True
@@ -1400,27 +1412,27 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         current = find_current_map(self._maps)
         backup = find_backup_for_map(current.get('map_id'), self._map_backups) if current else None
         if backup is None:
-            raise HomeAssistantError('No backup available for the current map')
+            raise translated_error('map_no_backup')
         await self._async_call_map_action('restore_map', [backup.get('map_id')])
         return True
 
     def _describe_deletable_maps(self):
         current = find_current_map(self._maps)
         current_id = current.get('map_id') if current else None
-        return [map_label(m) for m in saved_maps(self._maps) if m.get('map_id') != current_id]
+        return [self._map_label(m) for m in saved_maps(self._maps) if m.get('map_id') != current_id]
 
     async def _async_delete_map(self, **kwargs):
         select = self._subs.get('map_to_delete')
         selected = select.current_option if select else None
         if not selected:
-            raise HomeAssistantError('No map selected in "Map to Delete"')
-        match = next((m for m in saved_maps(self._maps) if map_label(m) == selected), None)
+            raise translated_error('map_not_selected')
+        match = next((m for m in saved_maps(self._maps) if self._map_label(m) == selected), None)
         if match is None:
-            raise HomeAssistantError('Map not found - the list may have changed, try refreshing the selection')
+            raise translated_error('map_not_found')
         if match.get('is_current'):
             # Not confirmed the device blocks this server-side too - guarded
             # client-side to be safe (same caution as MAX_SAVED_MAPS above).
-            raise HomeAssistantError('Cannot delete the currently active map - switch to a different map first')
+            raise translated_error('map_in_use')
         await self._async_call_map_action('delete_map', [match.get('map_id')])
         self._maps = [m for m in self._maps if m.get('map_id') != match.get('map_id')]
         return True
@@ -1449,7 +1461,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         for half in ('start', 'end'):
             sub = f'dnd_{half}'
             self._subs[sub] = _StagingTime(self, sub, option={
-                'name': f'{self.device_name} DND {half.capitalize()}',
+                'translation_key': sub,
                 'native_value': self._dnd_time_value(half),
                 'async_set_value_action': self._make_dnd_write_action(half),
             })
@@ -1471,7 +1483,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             packed = pack_dnd_schedule(sh, sm, eh, em)
             result = await self.async_set_miot_property(self._dnd_prop.siid, self._dnd_prop.iid, packed)
             if not result or not result.is_success:
-                raise HomeAssistantError(f'Failed to set DND {half}: {result.error if result else "no response"}')
+                raise self._failed('dnd_write_failed', result)
             # Optimistic update - same rationale as maps/zones/rooms above.
             self._dnd = (sh, sm, eh, em)
             entity._attr_native_value = value
@@ -1496,7 +1508,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         new_switches = []
         self._subs['schedule_enabled'] = _StagingSwitch(self, 'schedule_enabled', option={
-            'name': f'{self.device_name} Schedule Enabled',
+            'translation_key': 'schedule_enabled',
             'is_on': schedule_enabled(self._schedule),
             'async_turn_on_action': self._make_schedule_enabled_action(True),
             'async_turn_off_action': self._make_schedule_enabled_action(False),
@@ -1506,7 +1518,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         for day in SCHEDULE_DAY_BITS:
             sub = f'schedule_day_{day}'
             self._subs[sub] = _StagingSwitch(self, sub, option={
-                'name': f'{self.device_name} Schedule Day: {day.capitalize()}',
+                'translation_key': sub,
                 'is_on': schedule_day_enabled(self._schedule, day),
                 'async_turn_on_action': self._make_schedule_day_action(day, True),
                 'async_turn_off_action': self._make_schedule_day_action(day, False),
@@ -1518,7 +1530,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             from datetime import time as dt_time
             hour, minute = schedule_time(self._schedule)
             self._subs['schedule_time'] = _StagingTime(self, 'schedule_time', option={
-                'name': f'{self.device_name} Schedule Time',
+                'translation_key': 'schedule_time',
                 'native_value': dt_time(hour % 24, minute % 60),
                 'async_set_value_action': self._async_write_schedule_time,
             })
@@ -1526,9 +1538,9 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         if add_selects:
             self._subs['schedule_mode'] = _StagingSelect(self, 'schedule_mode', option={
-                'name': f'{self.device_name} Schedule Mode',
-                'options': list(SCHEDULE_MODE_LABELS.values()),
-                'current_option': schedule_mode_label(self._schedule),
+                'translation_key': 'schedule_mode',
+                'options': list(SCHEDULE_MODES.values()),
+                'current_option': schedule_mode(self._schedule),
                 'async_select_option_action': self._async_write_schedule_mode,
             })
             add_selects([self._subs['schedule_mode']], update_before_add=False)
@@ -1536,7 +1548,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
     async def _async_write_schedule(self, data):
         result = await self.async_set_miot_property(self._schedule_prop.siid, self._schedule_prop.iid, json.dumps(data))
         if not result or not result.is_success:
-            raise HomeAssistantError(f'Failed to write schedule: {result.error if result else "no response"}')
+            raise self._failed('schedule_write_failed', result)
         # Optimistic update - same rationale as maps/zones/rooms above.
         self._schedule = data
 
@@ -1555,37 +1567,36 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         entity._attr_native_value = value
         _write_if_added(entity)
 
-    async def _async_write_schedule_mode(self, entity, label):
-        await self._async_write_schedule(set_schedule_mode(dict(self._schedule), label))
+    async def _async_write_schedule_mode(self, entity, mode):
+        await self._async_write_schedule(set_schedule_mode(dict(self._schedule), mode))
 
     # -- Extra sensors (not reliably produced by the generic pipeline) ----
 
-    # (label, unit, device_class) - these five are already listed in this
+    # (unit, device_class) - these five are already listed in this
     # model's built-in `sensor_properties` customization but don't reliably
     # end up as entities for this device (same unresolved gap as the
     # append_converters-based ones above), so they're polled directly here
     # instead, same pattern as everything else in this class.
     EXTRA_SENSOR_PROPS = {
-        'cleaning_progress': ('Cleaning Progress', '%', None),
-        'last_clean_time': ('Last Clean Time', None, 'timestamp'),
-        'statistical_clean_area': ('Total Cleaning Area', 'm²', None),
-        'water_tank_status': ('Water Tank Status', None, None),
-        'sewage_tank_status': ('Sewage Tank Status', None, None),
+        'cleaning_progress': ('%', None),
+        'last_clean_time': (None, 'timestamp'),
+        'statistical_clean_area': ('m²', None),
+        'water_tank_status': (None, None),
+        'sewage_tank_status': (None, None),
         # 'fault' also exists as a generic, untranslated sensor via the
         # normal pipeline (spec gives it no value-list of its own, so that
         # one just shows the raw numeric code, e.g. sensor.xiaomi_ov42gl_
-        # e1af_device_fault) - this one uses FAULT_LABELS (empirically
+        # e1af_device_fault) - this one uses FAULT_CODES (empirically
         # reverse-engineered, see converters.py) to show real text instead,
         # same as the intended-but-never-activated MiotFaultLabelConv.
-        # Ends up as sensor.fault - distinct entity_id, doesn't collide
-        # with the existing raw one, doesn't replace it either.
-        'fault': ('Fault Status', None, None),
+        # It does not replace the raw one.
+        'fault': (None, None),
         # Same story as 'fault' above: base_station_working_status is JSON
         # ({"mode":N,"progress":N}) the generic pipeline would just show
         # raw/undecoded (as sensor.xiaomi_ov42gl_e1af_base_station_working_
-        # status) - this one decodes it via BASE_STATION_MODE_LABELS, same
+        # status) - this one decodes it via BASE_STATION_MODES, same
         # logic as the never-activated MiotBaseStationModeConv.
-        'base_station_working_status': ('Base Station Activity', None, None),
+        'base_station_working_status': (None, None),
     }
 
     # `status` only ever shows the generic "Station Working" for these two
@@ -1610,10 +1621,10 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         new_sensors = []
         for name, prop in props.items():
-            label, unit, device_class = self.EXTRA_SENSOR_PROPS[name]
+            unit, device_class = self.EXTRA_SENSOR_PROPS[name]
             sub = f'extra_{name}'
             self._subs[sub] = _PolledSensor(self, sub, option={
-                'name': f'{self.device_name} {label}',
+                'translation_key': sub,
                 'unit': unit,
                 'device_class': device_class,
             })
@@ -1636,7 +1647,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         if status_prop and 'base_station_working_status' in props:
             self._status_detail_prop = status_prop
             self._subs['extra_status_detail'] = _PolledSensor(self, 'extra_status_detail', option={
-                'name': f'{self.device_name} Status Detail',
+                'translation_key': 'extra_status_detail',
             })
             new_sensors.append(self._subs['extra_status_detail'])
 
@@ -1646,7 +1657,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
             # Only makes sense if cleaning_progress is also available.
             if 'cleaning_progress' in props:
                 self._subs['extra_progress_detail'] = _PolledSensor(self, 'extra_progress_detail', option={
-                    'name': f'{self.device_name} Progress Detail',
+                    'translation_key': 'extra_progress_detail',
                     'unit': '%',
                 })
                 new_sensors.append(self._subs['extra_progress_detail'])
@@ -1727,7 +1738,7 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
                 except (TypeError, ValueError):
                     code = None
                 if code is not None:
-                    value = FAULT_LABELS.get(code, f'Unknown fault (code {code})')
+                    value = fault_label(self.hass, code)
             elif name == 'base_station_working_status':
                 try:
                     parsed = json.loads(value) if isinstance(value, str) else (value or {})
@@ -1735,15 +1746,12 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
                     parsed = {}
                 mode = parsed.get('mode')
                 if mode is not None:
-                    value = BASE_STATION_MODE_LABELS.get(mode, f'Unknown mode ({mode})')
+                    value = base_station_label(self.hass, mode)
             elif props[name].value_list:
                 # water_tank_status/sewage_tank_status are enums (e.g. 0
                 # "Not Full"/1 "Full") - the spec's own value_list, not
-                # guessed, same source as FAULT_LABELS elsewhere.
-                for entry in props[name].value_list:
-                    if entry.get('value') == value:
-                        value = entry.get('description', value)
-                        break
+                # guessed, same source as FAULT_CODES elsewhere.
+                value = self._value_label(props[name], value, value)
             entity._attr_native_value = value
             _write_if_added(entity)
 
@@ -1796,19 +1804,23 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
                 parsed = {}
             mode = parsed.get('mode')
             if mode is not None:
-                return BASE_STATION_MODE_LABELS.get(mode, f'Unknown mode ({mode})')
+                return base_station_label(self.hass, mode)
         elif status_code == self.GENERIC_SWEEPING_STATUS_CODE and sweep_mop_type_prop and raw_sweep_mop_type is not None:
-            for entry in sweep_mop_type_prop.value_list:
-                if entry.get('value') == raw_sweep_mop_type:
-                    return entry.get('description', raw_status)
+            if label := self._value_label(sweep_mop_type_prop, raw_sweep_mop_type):
+                return label
         # Not a "station working" code, not the generic sweeping code (or
         # no detail available for either) - fall back to the same
         # translated label sensor.xiaomi_ov42gl_e1af_status already shows,
         # from the spec's own value_list.
-        for entry in status_prop.value_list:
-            if entry.get('value') == status_code:
-                return entry.get('description', raw_status)
-        return raw_status
+        return self._value_label(status_prop, status_code, raw_status)
+
+    @staticmethod
+    def _value_label(prop, value, default=None):
+        """What the spec calls a value, in the language of the user."""
+        for entry in prop.value_list:
+            if entry.get('value') == value and (des := entry.get('description')):
+                return prop.get_translation(des, viid=value)
+        return default
 
     # -- Ad-hoc area cleaning ("clean this area now", not a saved room or
     # a permanent restricted zone) ----------------------------------------
@@ -1831,37 +1843,36 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
         coord_option = {'min': -20000, 'max': 20000, 'step': 10, 'native_value': 0}
         new_numbers = []
-        for key, label in (
-            ('area_x1', 'Area X1'), ('area_y1', 'Area Y1'),
-            ('area_x2', 'Area X2'), ('area_y2', 'Area Y2'),
-        ):
+        for key in ('area_x1', 'area_y1', 'area_x2', 'area_y2'):
             self._subs[key] = NumberSubEntity(self, key, option={
                 **coord_option,
-                'name': f'{self.device_name} {label}',
+                'translation_key': key,
             })
             new_numbers.append(self._subs[key])
         add_numbers(new_numbers, update_before_add=False)
 
         if add_selects:
             self._subs['areas_queued'] = _StagingSelect(self, 'areas_queued', option={
-                'name': f'{self.device_name} Areas Queued',
-                'options_getter': lambda: describe_areas(self._pending_areas) or ['(none)'],
+                'translation_key': 'areas_queued',
+                'options_getter': lambda: describe_areas(
+                    self._pending_areas, localize(self.hass, 'area'),
+                ) or [localize(self.hass, 'none')],
             })
             add_selects([self._subs['areas_queued']], update_before_add=False)
 
         new_buttons = []
         self._subs['add_area'] = ButtonSubEntity(self, 'add_area', option={
-            'name': f'{self.device_name} Add Area',
+            'translation_key': 'add_area',
             'async_press_action': self._async_add_area,
         })
         new_buttons.append(self._subs['add_area'])
         self._subs['clear_areas'] = ButtonSubEntity(self, 'clear_areas', option={
-            'name': f'{self.device_name} Clear Areas',
+            'translation_key': 'clear_areas',
             'async_press_action': self._async_clear_areas,
         })
         new_buttons.append(self._subs['clear_areas'])
         self._subs['clean_areas'] = ButtonSubEntity(self, 'clean_areas', option={
-            'name': f'{self.device_name} Clean Areas Now',
+            'translation_key': 'clean_areas',
             'async_press_action': self._async_clean_areas,
         })
         new_buttons.append(self._subs['clean_areas'])
@@ -1878,11 +1889,11 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
     async def _async_add_area(self, **kwargs):
         x1, y1, x2, y2 = self._area_numbers()
         if x1 == x2 and y1 == y2:
-            raise HomeAssistantError('Set two different points (Area X1/Y1/X2/Y2) before adding')
+            raise translated_error('area_points_equal')
         try:
             self._pending_areas = build_area_list(self._pending_areas, x1, y1, x2, y2)
         except ValueError as exc:
-            raise HomeAssistantError(str(exc)) from exc
+            raise translated_error('area_limit', limit=MAX_AREAS) from exc
 
         # Reset the staging inputs so the editor is ready for the next area.
         for key in ('area_x1', 'area_y1', 'area_x2', 'area_y2'):
@@ -1897,11 +1908,11 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
 
     async def _async_clean_areas(self, **kwargs):
         if not self._pending_areas:
-            raise HomeAssistantError(f'No areas queued - add up to {MAX_AREAS} with "Add Area" first')
+            raise translated_error('area_none', limit=MAX_AREAS)
         payload = area_sweep_payload(self._pending_areas)
         result = await self.async_call_action(self._area_sweep_action, [json.dumps(payload)])
         if not result or not result.is_success:
-            raise HomeAssistantError(f'Failed to start area sweep: {result.error if result else "no response"}')
+            raise self._failed('area_sweep_failed', result)
         # This is "clean now and forget", not a persistent config like
         # zones - nothing to keep around after a successful send.
         self._pending_areas = []
@@ -1916,9 +1927,9 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
     # separate platform file. A missing or unavailable toggle shows the layer.
 
     MAP_DISPLAY_TOGGLES = (
-        ('map_show_base', 'Map Show Charging Station'),
-        ('map_show_robot', 'Map Show Robot Position'),
-        ('map_show_zones', 'Map Show Zones And Walls'),
+        'map_show_base',  # charging station
+        'map_show_robot',
+        'map_show_zones',  # and walls
     )
 
     async def _async_setup_map_display_toggles(self):
@@ -1928,9 +1939,9 @@ class MiotOv42glVacuumEntity(MiotVacuumEntity):
         if not add_switches:
             return
         new_switches = []
-        for sub, label in self.MAP_DISPLAY_TOGGLES:
+        for sub in self.MAP_DISPLAY_TOGGLES:
             self._subs[sub] = _StagingSwitch(self, sub, option={
-                'name': f'{self.device_name} {label}',
+                'translation_key': sub,
                 'is_on': True,
             })
             new_switches.append(self._subs[sub])

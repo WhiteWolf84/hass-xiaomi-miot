@@ -27,6 +27,7 @@ from .core.utils import (
     get_translations,
     DeviceException,
 )
+from .core.messages import localize
 from .core.miot_spec import MiotSpec
 from .core.xiaomi_cloud import (
     MiotCloud,
@@ -212,7 +213,7 @@ class MiotRemoteEntity(MiotEntity, RemoteEntity):
         persistent_notification.async_create(
             self.hass,
             f'{res}',
-            'Remote learn result',
+            localize(self.hass, 'remote_learn_title'),
             f'{DOMAIN}-remote-learn',
         )
         return res

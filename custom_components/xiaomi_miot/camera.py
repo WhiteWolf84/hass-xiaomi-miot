@@ -41,6 +41,7 @@ from . import (
     async_setup_config_entry,
     bind_services_to_entries,
 )
+from .core.messages import entity_name
 from .core.miot_spec import (
     MiotSpec,
     MiotService,
@@ -760,7 +761,6 @@ class RobotMapCamera(MiotEntity, Camera):
         # instance, not a plain int - BaseCameraEntity above sets this the
         # same way for the same reason.
         self._supported_features = CameraEntityFeature(0)
-        self._name = f'{self.device_name} Map'
         # The vacuum entity is built from the same service, so this is its
         # unique id: vacuum.py's layer toggles are registered under it.
         self._vacuum_unique_id = self._unique_id
@@ -782,7 +782,7 @@ class RobotMapCamera(MiotEntity, Camera):
     def name(self):
         # MiotEntity leaves an entity of the main service without a name of its
         # own. That is the vacuum here, not its map.
-        return self.entity_name_without_device(self._name)
+        return entity_name(self.hass, ENTITY_DOMAIN, 'map')
 
     @property
     def is_on(self):

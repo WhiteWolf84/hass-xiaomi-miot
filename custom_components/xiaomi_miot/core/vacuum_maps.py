@@ -81,12 +81,12 @@ def is_temp_map(entry: dict) -> bool:
     return entry.get('map_id') == 0 or entry.get('temp') == 1
 
 
-def map_label(entry: dict) -> str:
+def map_label(entry: dict, unnamed: str = '') -> str:
     """Display label for a saved map. `map_name` is often an empty string
     (device default, before the user renames it) - falls back to the id,
     same idea as the room list's `f'Room {id}'` fallback in vacuum.py."""
     name = (entry.get('map_name') or '').strip()
-    return name or f'Map {entry.get("map_id")}'
+    return name or unnamed or f'Map {entry.get("map_id")}'
 
 
 def saved_maps(maps: list) -> list:

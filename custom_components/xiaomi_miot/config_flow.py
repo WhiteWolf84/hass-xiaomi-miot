@@ -21,7 +21,12 @@ from homeassistant.util import yaml
 from homeassistant.components import persistent_notification
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import format_mac
-from homeassistant.helpers.selector import ObjectSelector
+from homeassistant.helpers.selector import (
+    ObjectSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from . import (
     DOMAIN,
@@ -41,6 +46,7 @@ from .core.utils import (
 )
 from .core.const import SUPPORTED_DOMAINS, CLOUD_SERVERS, CONF_XIAOMI_CLOUD
 from .core.device import MiioInfo
+from .core.messages import async_load_messages, localize
 from .core.miot_spec import MiotSpec
 from .core.mini_miio import AsyncMiIO
 from .core.xiaomi_cloud import (
@@ -63,11 +69,17 @@ DEFAULT_INTERVAL = 30
 # 0.3 washer modes via select
 ENTRY_VERSION = 0.3
 
-CONN_MODES = {
-    'auto': 'Automatic',
-    'local': 'Local',
-    'cloud': 'Cloud',
-}
+CONN_MODES = ['auto', 'local', 'cloud']
+
+
+def translated_choices(key, options, multiple=False) -> SelectSelector:
+    """A choice between fixed values, named in the translations under selector.<key>."""
+    return SelectSelector(SelectSelectorConfig(
+        options=list(dict.fromkeys(options)),
+        translation_key=key,
+        multiple=multiple,
+        mode=SelectSelectorMode.LIST if multiple else SelectSelectorMode.DROPDOWN,
+    ))
 
 
 async def check_miio_device(hass, user_input, errors):
@@ -266,10 +278,6 @@ class BaseFlowHandler:
                         vls[f][v] = f'{des} ({dnm})'
                     else:
                         vls[f][v] = f'{des} ({grp[v]})'
-            ies = {
-                'exclude': 'Exclude',
-                'include': 'Include',
-            }
             for f in fls:
                 if not vls.get(f):
                     continue
@@ -283,7 +291,7 @@ class BaseFlowHandler:
                     if v in lst
                 ]
                 schema = schema.extend({
-                    vol.Required(fk, default=user_input.get(fk, 'exclude')): vol.In(ies),
+                    vol.Required(fk, default=user_input.get(fk, 'exclude')): translated_choices('filter_mode', ['exclude', 'include']),
                     vol.Optional(fl, default=ols): cv.multi_select(lst),
                 })
             if via_did and homes:
@@ -293,10 +301,8 @@ class BaseFlowHandler:
         tip = ''
         if user_input.get(CONF_CONN_MODE) == 'local':
             url = 'https://github.com/al-one/hass-xiaomi-miot/issues/100#issuecomment-855183156'
-            tip = '⚠️ In the local mode, all included devices will be connected via the local miot protocol. ' \
-                  'If devices that do not support the local miot protocol are included, ' \
-                  'they will be unavailable. It is recommended to include only ' \
-                  f'[the devices that support the local mode]({url}).'
+            await async_load_messages(self.hass)
+            tip = '⚠️ ' + localize(self.hass, 'local_mode_warning', url=url)
         self.placeholders['tip'] = tip
         return schema
 
@@ -335,19 +341,13 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
         prev_action = user_input.get('action', 'account')
         if prev_action == 'cloud':
             prev_action = 'account'
-        actions = {
-            'account': 'Add devices using Mi Account',
-            'token': 'Add device using host/token',
-        }
+        actions = ['account', 'token']
         if self.hass.data[DOMAIN].get('entities', {}):
-            actions.update({
-                'customizing_device': 'Customizing device <recommended>',
-                'customizing_entity': 'Customizing entity',
-            })
+            actions += ['customizing_device', 'customizing_entity']
         return self.async_show_form(
             step_id='user',
             data_schema=vol.Schema({
-                vol.Required('action', default=prev_action): vol.In(actions),
+                vol.Required('action', default=prev_action): translated_choices('action', actions),
             }),
             errors=errors,
             last_step=self.context.get('last_step'),
@@ -405,9 +405,9 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
             vol.Required(CONF_USERNAME, default=user_input.get(CONF_USERNAME, vol.UNDEFINED)): str,
             vol.Required(CONF_PASSWORD, default=user_input.get(CONF_PASSWORD, vol.UNDEFINED)): str,
             vol.Required(CONF_SERVER_COUNTRY, default=user_input.get(CONF_SERVER_COUNTRY, 'cn')):
-                vol.In(CLOUD_SERVERS),
+                translated_choices('server_country', CLOUD_SERVERS),
             vol.Required(CONF_CONN_MODE, default=user_input.get(CONF_CONN_MODE, 'auto')):
-                vol.In(CONN_MODES),
+                translated_choices('conn_mode', CONN_MODES),
             vol.Optional('trans_options', default=user_input.get('trans_options', False)): bool,
             vol.Optional('filter_models', default=user_input.get('filter_models', False)): bool,
         })
@@ -500,7 +500,8 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
             password = entry.data.get(CONF_PASSWORD, '')
         if not password:
             errors['base'] = 'invalid_auth'
-            self.placeholders['tip'] = 'Please enter your password'
+            await async_load_messages(self.hass)
+            self.placeholders['tip'] = localize(self.hass, 'enter_password')
             return self._show_reauth_form(
                 'reauth_password',
                 schema,
@@ -843,6 +844,7 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
         super().async_remove()
 
     async def async_step_customizing(self, user_input=None):
+        await async_load_messages(self.hass)
         tip = ''
         via = self.context.get('customizing_via') or 'customizing_device'
         self.context['customizing_via'] = via
@@ -919,7 +921,7 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
                     reason='config_saved',
                     description_placeholders={'tip': tip},
                 )
-            return self.async_create_entry(title='Xiaomi: Customizes', data=entry_data)
+            return self.async_create_entry(title=localize(self.hass, 'customizes_title'), data=entry_data)
 
         elif via == 'customizing_entity':
             if entity := user_input.get('entity'):
@@ -957,10 +959,9 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
                         vol.Optional('yaml_mode', default=user_input.get('yaml_mode', False)): cv.boolean,
                     })
                 else:
-                    tip = f'None entities in `{domain}`'
+                    tip = localize(self.hass, 'no_entities', domain=domain)
             else:
-                tip = ('⚠️ The customization of entity may be deprecated in the future, '
-                       'it is recommended to customize the device through the device model.')
+                tip = '⚠️ ' + localize(self.hass, 'customizing_entity_warning')
                 schema.update({
                     vol.Required('domain', default=user_input.get('domain', vol.UNDEFINED)): vol.In(SUPPORTED_DOMAINS),
                     vol.Optional('only_main_entity', default=user_input.get('only_main_entity', True)): cv.boolean,
@@ -1007,9 +1008,9 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
 
         if last_step := self.context.get('last_step', last_step):
             doc = 'https://github.com/al-one/hass-xiaomi-miot/issues/600'
-            tip = f'[❓ Need Help]({doc})\n\n------\n{tip}'
+            tip = f'[❓ {localize(self.hass, "need_help")}]({doc})\n\n------\n{tip}'
             if not options:
-                tip += '\n\nNo customizable options are available.'
+                tip += '\n\n' + localize(self.hass, 'no_options')
 
             customizes.pop('extend_miot_specs', None)
             self.context['yaml_mode'] = user_input.get('yaml_mode')
@@ -1019,7 +1020,9 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
                 })
             else:
                 if 'bool2selects' in options:
-                    options['bool2selects'] = cv.multi_select(dict(zip(bool2selects, bool2selects)))
+                    options['bool2selects'] = translated_choices(
+                        'bool2selects', bool2selects, multiple=True,
+                    )
                     customizes['bool2selects'] = [
                         k
                         for k in bool2selects
@@ -1145,9 +1148,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow, BaseFlowHandler):
             vol.Required(CONF_USERNAME, default=user_input.get(CONF_USERNAME, vol.UNDEFINED)): str,
             vol.Required(CONF_PASSWORD, default=user_input.get(CONF_PASSWORD, vol.UNDEFINED)): str,
             vol.Required(CONF_SERVER_COUNTRY, default=user_input.get(CONF_SERVER_COUNTRY, 'cn')):
-                vol.In(CLOUD_SERVERS),
+                translated_choices('server_country', CLOUD_SERVERS),
             vol.Required(CONF_CONN_MODE, default=user_input.get(CONF_CONN_MODE, DEFAULT_CONN_MODE)):
-                vol.In(CONN_MODES),
+                translated_choices('conn_mode', CONN_MODES),
             vol.Optional('renew_devices', default=user_input.get('renew_devices', False)): bool,
             vol.Optional('trans_options', default=user_input.get('trans_options', False)): bool,
             vol.Optional('disable_message', default=user_input.get('disable_message', False)): bool,

@@ -3,14 +3,14 @@ from typing import TYPE_CHECKING, Optional, Callable
 from functools import cached_property
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.entity import Entity, EntityCategory
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 
 from .const import DOMAIN
+from .messages import translated_error
 from .naming import entity_own_name, spec_entity_name
-from .utils import get_customize_via_entity, wildcard_models, CustomConfigHelper
+from .utils import get_customize_via_entity, get_translation, wildcard_models, CustomConfigHelper
 from .miot_spec import MiotService, MiotProperty, MiotAction
 from .converters import BaseConv, InfoConv, MiotServiceConv, MiotPropConv, MiotActionConv
 from .xiaomi_cloud import CloudSid, MiotCloud
@@ -118,18 +118,18 @@ class BasicEntity(Entity, CustomConfigHelper):
     async def async_request_xiaomi_api(self, api, data=None, method='POST', crypt=True, **kwargs):
         cloud = self.device.cloud
         if not isinstance(cloud, MiotCloud):
-            raise HomeAssistantError('Xiaomi cloud not supported for this entity')
+            raise translated_error('cloud_not_supported')
         sid = kwargs.pop('sid', None) or CloudSid.XIAOMIIO
         if isinstance(sid, str):
             try:
                 sid = CloudSid(sid)
             except ValueError as exc:
-                raise HomeAssistantError('Xiaomi cloud SID not supported') from exc
+                raise translated_error('cloud_sid_not_supported') from exc
         cloud = await cloud.async_change_sid(sid)
         if not isinstance(cloud, MiotCloud):
-            raise HomeAssistantError('Xiaomi cloud is unavailable')
+            raise translated_error('cloud_unavailable')
         if sid != CloudSid.XIAOMIIO and cloud.sid != sid.value:
-            raise HomeAssistantError('Xiaomi cloud is unavailable')
+            raise translated_error('cloud_unavailable')
         pms = kwargs.pop('params', None)
         dat = data or pms
         result = await cloud.async_request_api(api, data=dat, method=method, crypt=crypt, **kwargs)
@@ -196,7 +196,7 @@ class XEntity(BasicEntity):
         # described the device, so it outranks anything the spec or a
         # translation would supply.
         if name := conv.option.get('name'):
-            self._attr_name = entity_own_name(name, device.name)
+            self._attr_name = entity_own_name(get_translation(name), device.name)
             self._attr_translation_key = None
 
         self.listen_attrs = {self.attr} | set(conv.attrs)

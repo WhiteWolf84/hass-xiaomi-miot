@@ -55,7 +55,7 @@ async def test_request_xiaomi_api_micoapi_when_cloud_none_raises_unavailable(has
     ent, dev = _entity(hass, cloud)
     with pytest.raises(HomeAssistantError) as exc:
         await ent.async_request_xiaomi_api("home/device_list", sid="micoapi")
-    assert str(exc.value) == "Xiaomi cloud is unavailable"
+    assert exc.value.translation_key == "cloud_unavailable"
     dev.cloud.async_request_api.assert_not_awaited()
 
 
@@ -108,4 +108,4 @@ async def test_request_xiaomi_api_mismatched_sid_after_change_raises_unavailable
     ent, dev = _entity(hass, cloud)
     with pytest.raises(HomeAssistantError) as exc:
         await ent.async_request_xiaomi_api("home/device_list", sid="micoapi")
-    assert str(exc.value) == "Xiaomi cloud is unavailable"
+    assert exc.value.translation_key == "cloud_unavailable"
