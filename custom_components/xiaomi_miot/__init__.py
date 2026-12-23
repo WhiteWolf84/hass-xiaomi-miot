@@ -6,6 +6,8 @@ import os
 import re
 import traceback
 from datetime import timedelta
+import aiohttp
+import requests
 import voluptuous as vol
 
 from homeassistant import (
@@ -26,6 +28,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity import ToggleEntity, EntityCategory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.reload import async_integration_yaml_config
@@ -219,7 +222,7 @@ async def async_setup(hass, hass_config: dict):
                 raise MiCloudException('Login failed')
             hass.data[DOMAIN][CONF_XIAOMI_CLOUD] = mic
             hass.data[DOMAIN]['devices_by_mac'] = await mic.async_get_devices_by_key('mac') or {}
-            hass.data[DOMAIN]['accounts'].setdefault(mic.user_id, {CONF_XIAOMI_CLOUD: mic})
+            hass.data[DOMAIN]['accounts'].setdefault(mic.account_key, {CONF_XIAOMI_CLOUD: mic})
             cnt = len(hass.data[DOMAIN]['devices_by_mac'])
             _LOGGER.debug('Setup xiaomi cloud for user: %s, %s devices', config.get(CONF_USERNAME), cnt)
         except (MiCloudException, MiCloudAccessDenied) as exc:
@@ -273,6 +276,38 @@ async def async_setup_entry(hass: hass_core.HomeAssistant, config_entry: config_
     return True
 
 
+# Transient connectivity problems (DNS failure, timeout, connection refused...)
+# while talking to the Xiaomi cloud: HA must retry the setup instead of
+# leaving the config entry in a permanent setup-error state.
+NETWORK_ERRORS = (
+    aiohttp.ClientError,
+    asyncio.TimeoutError,
+    requests.exceptions.RequestException,
+    OSError,
+)
+
+
+_LOCAL_FS_ERRORS = (
+    FileNotFoundError,
+    PermissionError,
+    IsADirectoryError,
+    NotADirectoryError,
+    FileExistsError,
+)
+
+
+def _is_network_error(exc: BaseException) -> bool:
+    """Return True if exc or its __cause__ chain is a transient network error."""
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        if isinstance(cur, NETWORK_ERRORS) and not isinstance(cur, _LOCAL_FS_ERRORS):
+            return True
+        seen.add(id(cur))
+        cur = cur.__cause__
+    return False
+
+
 async def async_setup_xiaomi_cloud(hass: hass_core.HomeAssistant, config_entry: config_entries.ConfigEntry):
     entry_id = config_entry.entry_id
     hass_entry = HassEntry.init(hass, config_entry)
@@ -289,25 +324,29 @@ async def async_setup_xiaomi_cloud(hass: hass_core.HomeAssistant, config_entry: 
     except (MiCloudVerificationError, MiCloudStsUnauthorized) as exc:
         raise ConfigEntryAuthFailed('Xiaomi authentication failed for this account') from exc
     except Exception as exc:
+        if _is_network_error(exc):
+            raise ConfigEntryNotReady(f'Xiaomi cloud unreachable: {exc}') from exc
         _LOGGER.error('Setup xiaomi cloud for entry: %s failed: %s', entry_id, exc)
         return False
     if not isinstance(cloud, MiotCloud):
         return False
     try:
-        ok = await cloud.async_check_auth(notify=False)
+        ok = await cloud.async_check_auth(notify=False, raise_timeout=True)
     except (MiCloudAuthenticationError, MiCloudNeedVerify):
         raise ConfigEntryAuthFailed('Xiaomi authentication failed for this account')
-    except MiCloudException:
-        return False
-    except Exception:
+    except Exception as exc:
+        if _is_network_error(exc):
+            raise ConfigEntryNotReady(f'Xiaomi cloud unreachable: {exc}') from exc
         return False
     if not ok:
         raise ConfigEntryAuthFailed('Xiaomi authentication failed for this account')
     config[CONF_XIAOMI_CLOUD] = cloud
     try:
-        hass_entry.cloud_devices = await hass_entry.get_cloud_devices()
+        hass_entry.cloud_devices = await hass_entry.get_cloud_devices(raise_timeout=True)
         devices = hass_entry.cloud_devices or {}
-    except (MiCloudException, MiCloudAccessDenied) as exc:
+    except (MiCloudException, MiCloudAccessDenied, *NETWORK_ERRORS) as exc:
+        if _is_network_error(exc):
+            raise ConfigEntryNotReady(f'Xiaomi cloud unreachable: {exc}') from exc
         _LOGGER.error('Setup xiaomi cloud for user: %s failed: %s', username, exc)
         return False
     if not devices:
@@ -373,8 +412,8 @@ async def async_update_options(hass: hass_core.HomeAssistant, config_entry: conf
 
 async def async_unload_entry(hass: hass_core.HomeAssistant, config_entry: config_entries.ConfigEntry):
     hass_entry = HassEntry.init(hass, config_entry)
-    account_ids = {
-        cloud.user_id
+    account_keys = {
+        cloud.account_key
         for cloud in hass_entry.clouds.values()
         if cloud and cloud.user_id
     }
@@ -383,11 +422,11 @@ async def async_unload_entry(hass: hass_core.HomeAssistant, config_entry: config
         hass.data[DOMAIN].pop(config_entry.entry_id, None)
         hass.data[DOMAIN]['sub_entities'] = {}
         # Account scoped entities (message / scene history sensors) are created
-        # once per cloud user by the sensor platform. They are removed together
+        # once per cloud user and region by the sensor platform. They are removed together
         # with the platform, so their cached references must go too, otherwise
         # the platform skips recreating them after a reload.
-        for uid in account_ids:
-            hass.data[DOMAIN]['accounts'].pop(uid, None)
+        for key in account_keys:
+            hass.data[DOMAIN]['accounts'].pop(key, None)
     return unload_ok
 
 
