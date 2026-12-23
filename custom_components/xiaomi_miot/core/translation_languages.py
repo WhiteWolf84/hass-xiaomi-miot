@@ -350,7 +350,44 @@ TRANSLATION_LANGUAGES = {
             'sweep mop': 'Aspirazione e lavaggio',
             'sweep before mopping': 'Aspira prima di lavare',
         },
+        # Some devices describe their values in Chinese, whatever the language.
+        'clean.mode': {
+            '安静': 'Silenziosa',
+            '标准': 'Standard',
+            '中档': 'Media',
+            '强力': 'Turbo',
+        },
+        'sweep.water_state': {
+            '低': 'Bassa',
+            '中': 'Media',
+            '高': 'Alta',
+        },
+        'viomi_vacuum': {
+            '1挡': 'Livello 1',
+            '2挡': 'Livello 2',
+            '3挡': 'Livello 3',
+            'dust-collection': 'Raccolta polvere',
+            'door-state': 'Stato contenitore polvere',
+            '出水量大小': 'Volume acqua panno',
+            '边刷剩余寿命百分比': 'Durata residua spazzola laterale',
+            '边刷剩余寿命小时': 'Ore residue spazzola laterale',
+            '主刷剩余寿命百分比': 'Durata residua spazzola principale',
+            '主刷剩余寿命小时': 'Ore residue spazzola principale',
+            '拖布剩余寿命百分比': 'Durata residua panno',
+            '拖布剩余寿命小时': 'Ore residue panno',
+            'hypa_hours': 'Ore residue filtro',
+            'hypa_life': 'Durata residua filtro',
+            '清扫使用时间，单位秒': 'Tempo di pulizia',
+            '清扫总面积，单位m2': 'Area pulita',
+            '清扫开始时间，时间戳，单位秒': 'Inizio pulizia',
+            'Y字形': 'A forma di Y',
+            '弓字形': 'A forma di S',
+        },
         'sweep.suction_state': {
+            '关': 'Silenzioso',
+            '节能': 'Standard',
+            '标准': 'Media',
+            '强劲': 'Turbo',
             'silent': 'Silenzioso',
             'slient': 'Silenzioso',
             'standard': 'Standard',
@@ -2617,7 +2654,7 @@ TRANSLATION_LANGUAGES = {
         },
 
         'light': {
-            'light': '灯光',
+            'light': 'Licht',
         },
         'light.mode': {
             'day': 'Tag',

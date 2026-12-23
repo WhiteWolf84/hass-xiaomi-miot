@@ -231,8 +231,7 @@ class MiotCloud(micloud.MiCloud):
             persistent_notification.create(
                 self.hass,
                 f'Xiaomi account: {self.user_id} auth failed, '
-                f'Your Xiaomi account login status has expired, Please login again through [integrated configuration]({lnk}).\n'
-                f'你的小米账号登陆状态已失效，但本次需要手动验证，请通过[集成配置]({lnk})重新登陆。',
+                f'Your Xiaomi account login status has expired, Please login again through [integrated configuration]({lnk}).',
                 'Xiaomi Miot Warning',
                 nid,
             )

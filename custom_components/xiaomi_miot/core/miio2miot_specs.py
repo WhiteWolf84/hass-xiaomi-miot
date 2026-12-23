@@ -1467,17 +1467,17 @@ MIIO_TO_MIOT_SPECS = {
         'entity_attrs': ['run_status', 'mode', 'cooked_time', 'cook_start', 'rev', 'stand_top_num', 'mode_sort', 'cook_status', 'warm_time', 'cook_time',  'voice'],
         'chunk_properties': 1,
         'miio_specs': {
-            # work_status 状态映射: 0-6 -> MIoT status 1,2,3,4,5,6,8
+            # work_status mapping: 0-6 -> MIoT status 1,2,3,4,5,6,8
             'prop.2.1': {'prop': 'work_status', 'dict': {
-                0: 1,  # 待机 -> Idle
-                1: 2,  # 已预约 -> Delay
-                2: 3,  # 预约准备 -> Cooker Boiling
-                3: 4,  # 料理中 -> Cooker Heating
-                4: 5,  # 保温中 -> Keep Warm
-                5: 6,  # 完成回待机 -> End
-                6: 8,  # 完成 -> Cooker Finish
+                0: 1,  # standby -> Idle
+                1: 2,  # scheduled -> Delay
+                2: 3,  # preparing the schedule -> Cooker Boiling
+                3: 4,  # cooking -> Cooker Heating
+                4: 5,  # keeping warm -> Keep Warm
+                5: 6,  # finished, back to standby -> End
+                6: 8,  # finished -> Cooker Finish
             }, 'default': 1},
-            # left_time: 秒 -> 分钟
+            # left_time: seconds -> minutes
             'prop.2.2': {'prop': 'left_time', 'value_ratio': 0.016667},
             # curr_tempe: 0.1°C -> °C
             'prop.2.3': {'prop': 'curr_tempe', 'value_ratio': 0.1},
@@ -3089,7 +3089,7 @@ MIIO_TO_MIOT_SPECS = {
             },
         ],
         'miio_specs': {
-            # siid 2: toilet (官方 + 扩展)
+            # siid 2: toilet (official + extended)
             'prop.2.1': {'prop': 'power', 'setter': 'set_power', 'format': 'onoff'},
             'prop.2.2': {'prop': 'onseat_state', 'format': 'bool'},
             'prop.2.4': {'prop': 'flow_level', 'setter': 'set_flow_level'},
@@ -3108,7 +3108,7 @@ MIIO_TO_MIOT_SPECS = {
             'action.2.105': {'setter': 'switch_user', 'set_template': '{{ [2] }}'},
             'action.2.106': {'setter': 'switch_user', 'set_template': '{{ [3] }}'},
             'action.2.107': {'setter': 'switch_user', 'set_template': '{{ [4] }}'},
-            # siid 3: seat (官方 + 扩展)
+            # siid 3: seat (official + extended)
             'prop.3.1': {'prop': 'seat_temp_lvl', 'template': '{{ value > 0 }}', 'setter': 'set_seattemp_lvl', 'set_template': '{{ [2 if value else 0] }}'},
             'prop.3.2': {'prop': 'seat_temp_lvl', 'setter': 'set_seattemp_lvl'},
             'prop.3.101': {'prop': 'seat_ring', 'format': 'bool'},
@@ -3117,7 +3117,7 @@ MIIO_TO_MIOT_SPECS = {
             'prop.3.104': {'prop': 'sh_smart', 'setter': 'set_sh_smart', 'format': 'onoff'},
             'prop.3.105': {'prop': 'sh_start_time', 'setter': 'set_sh_start_time'},
             'prop.3.106': {'prop': 'sh_end_time', 'setter': 'set_sh_end_time'},
-            # siid 4: night-light (官方 + 扩展)
+            # siid 4: night-light (official + extended)
             'prop.4.1': {'prop': 'night_led', 'setter': 'set_night_led', 'format': 'onoff'},
             'prop.4.101': {'prop': 'nled_smart', 'setter': 'set_nled_smart', 'format': 'onoff'},
             'prop.4.102': {'prop': 'nl_start_time', 'setter': 'set_nl_start_time'},

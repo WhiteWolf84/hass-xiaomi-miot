@@ -43,8 +43,8 @@ SUPPORTED_DOMAINS = [
 ]
 
 CLOUD_SERVERS = {
-    'cn': '中国大陆',
-    'tw': '中國台灣',
+    'cn': 'Chinese mainland',
+    'tw': 'Taiwan',
     'de': 'Europe',
     'i2': 'India',
     'ru': 'Russia',

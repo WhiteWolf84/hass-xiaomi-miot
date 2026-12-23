@@ -6,8 +6,6 @@
 
 # Xiaomi Miot For HomeAssistant
 
-English | [简体中文](https://github.com/WhiteWolf84/hass-xiaomi-miot/blob/master/README_zh.md)
-
 [MIoT-Spec](https://iot.mi.com/new/doc/design/spec/overall): The protocol specification for Xiaomi IoT devices, is a standard designed by the Xiaomi IoT platform to describe the function definition of hardware products according to the networking mode of hardware products, the characteristics of product functions, the characteristics of user usage scenarios and the user's requirements for hardware product use experience specification.
 
 This component uses the **miot** protocol to automatically integrate Xiaomi devices into [HomeAssistant](https://www.home-assistant.io), and currently supports most Xiaomi IoT devices. And it supports HA Web UI, and you can easily integrate Xiaomi devices into HA without configuring yaml.
@@ -135,16 +133,16 @@ xiaomi_miot:
   # https://github.com/WhiteWolf84/hass-xiaomi-miot/blob/master/custom_components/xiaomi_miot/core/translation_languages.py
   translations:
     # Global dictionary
-    idle: '空闲'
-    busy: '工作中'
+    idle: 'Libero'
+    busy: 'Al lavoro'
     # Dictionary for specifying fan modes
     fan.mode:
-      straight wind: '直吹模式'
-      natural wind: '自然风'
+      straight wind: 'Vento diretto'
+      natural wind: 'Vento naturale'
     # Dictionary for specifying the drying modes of the washer
     washer.drying_level:
-      moist: '微湿'
-      extra: '特干'
+      moist: 'Leggermente umido'
+      extra: 'Extra asciutto'
 ```
 
 

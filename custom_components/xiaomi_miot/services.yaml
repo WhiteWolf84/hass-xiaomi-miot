@@ -137,7 +137,7 @@ call_action:
         object:
 
 intelligent_speaker:
-  description: Play text on Xiaoai speaker / Execute text directive / 小爱TTS及执行语音命令
+  description: Play text on Xiaoai speaker / Execute text directive
   fields:
     entity_id:
       description: ID of the entity.
@@ -167,7 +167,7 @@ intelligent_speaker:
         boolean:
 
 xiaoai_wakeup:
-  description: Wake up the Xiaoai speaker / 唤醒小爱音箱
+  description: Wake up the Xiaoai speaker
   fields:
     entity_id:
       description: ID of the xiaoai entity.

@@ -1,8 +1,8 @@
 blueprint:
-  name: Camera Recording and Notify / 摄像头或门铃录像并通知到手机
+  name: Camera Recording and Notify
   description: |
     ### 🎦 Guides:
-    1. Add the script for saving the video recording / 添加保存录像脚本
+    1. Add the script for saving the video recording
         ```yaml
         # configuration.yaml
         shell_command:
@@ -25,13 +25,13 @@ blueprint:
               fi
             '
         ```
-    2. Restart Home Assistant / 重启 Home Assistant
+    2. Restart Home Assistant
 
   domain: automation
   input:
     camera:
       name: Camera or Doorbell
-      description: 通过Xiaomi Miot集成的摄像机或门铃实体
+      description: Camera or doorbell entity added by the Xiaomi Miot integration
       selector:
         entity:
           domain: camera
@@ -39,7 +39,7 @@ blueprint:
 
     mihome_notify:
       name: Mihome message entity
-      description: 米家消息实体，用于减小获取录像的延迟 `sensor.mi_xxxx_message`
+      description: Mihome message entity, used to fetch the recording sooner `sensor.mi_xxxx_message`
       selector:
         entity:
           domain: sensor
@@ -47,7 +47,7 @@ blueprint:
 
     mihome_notify_kwd:
       name: Camera name in mihome
-      description: 摄像机在米家中的名称(关键词)，用于减小获取录像的延迟
+      description: Name (or keyword) of the camera in Mihome, used to fetch the recording sooner
       selector:
         text:
       default: ''
@@ -56,41 +56,41 @@ blueprint:
       name: Device to notify
       description: |
         Need to install the official Home Assistant app to receive notifications
-        需安装官方[Home Assistant应用](https://companion.home-assistant.io)以接收通知的移动设备
+        https://companion.home-assistant.io
       selector:
         device:
           integration: mobile_app
 
     notification_title:
       name: Notification title
-      description: 通知标题
+      description: Title of the notification
       default: '{{ home_name }}{{ camera_device_name }}'
 
     notification_message:
       name: Notification content
-      description: 通知内容
+      description: Text of the notification
       default: '{{ event }}'
 
     notification_actions:
       name: Notification actions
-      description: 通知操作按钮，建议保持默认
+      description: Buttons of the notification, the default is recommended
       selector:
         object:
       default:
         - action: URI
-          title: 打开米家
+          title: Open Mihome
           uri: '{{ app_link }}'
         - action: none
-          title: 我知道了
+          title: Got it
 
     save_dir:
       name: Save dir
-      description: 保存路径，如：`/media/camera` `/config/www/doorbell`
+      description: Where to save the videos, such as `/media/camera` or `/config/www/doorbell`
       default: /media/camera
 
     keep_num:
       name: The number of recorded videos to retain
-      description: 保留录像数量
+      description: Older recordings are deleted
       default: 100
       selector:
         number:
@@ -100,20 +100,20 @@ blueprint:
 
     external_url:
       name: External url
-      description: 外部访问地址，https://your.hass.domain:8123
+      description: Address of Home Assistant from outside, such as https://your.hass.domain:8123
       default: ''
 
     video_events:
       name: Video event mapping
-      description: 视频事件映射
+      description: Text shown for each video event
       selector:
         object:
       default:
-        PeopleMotion: 有人移动
-        ObjectMotion: 画面变动
-        Pass: 有人在门前经过
-        PassBell: 有人按门铃
-        PassStay: 有人在门前停留
+        PeopleMotion: Person moving
+        ObjectMotion: Motion detected
+        Pass: Someone passed by the door
+        PassBell: Someone rang the doorbell
+        PassStay: Someone is at the door
 
 mode: queued
 triggers:

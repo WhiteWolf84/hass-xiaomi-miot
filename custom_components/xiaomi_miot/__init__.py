@@ -673,7 +673,7 @@ async def _handle_device_registry_event(hass: hass_core.HomeAssistant):
                     miot_device = d
                     identifier = next(iter(matched))
                     break
-        if action == 'update' and device.name_by_user in ['delete', 'remove', '删除']:
+        if action == 'update' and device.name_by_user in ['delete', 'remove']:
             # remove from Hass
             if miot_device:
                 await miot_device.async_unload()

@@ -554,10 +554,11 @@ class MiotMediaPlayerEntity(MiotEntity, BaseMediaPlayerEntity):
             self.logger.debug('async_resolve_media(%s) -> %s -> URL(%s)', media_id, play_item, media_id)
 
         if not media_id.startswith('http'):
+            # XiaoAI only understands Chinese: "play <name>", "play music <name>", "play video <name>"
             cmd = f'播放{media_id}'
-            if media_type in ['music', 'mp3', '音乐', '歌曲']:
+            if media_type in ['music', 'mp3']:
                 cmd = f'播放音乐{media_id}'
-            elif media_type in ['video', 'mp4', '视频']:
+            elif media_type in ['video', 'mp4']:
                 cmd = f'播放视频{media_id}'
             return await self.async_intelligent_speaker(cmd, execute=True)
 
@@ -654,7 +655,7 @@ class MiotMediaPlayerEntity(MiotEntity, BaseMediaPlayerEntity):
             act = self._message_router.get_action('post')
             if act:
                 if not execute:
-                    text = f'跟我说 {text}'
+                    text = f'跟我说 {text}'  # voice command: "repeat after me <text>"
                 return await self.async_call_action(act, [text], **kwargs)
         else:
             self.logger.error('%s does not have service: %s', self.name_model, 'intelligent_speaker/message_router')
@@ -889,6 +890,7 @@ class MitvMediaPlayerEntity(MiotMediaPlayerEntity):
             await self.async_set_property(self._speaker_mode_switch, False)
         elif xai := self.bind_xiaoai:
             nam = self.mitv_name
+            # voice commands: "<tv> screen on" or "turn on <tv>"
             txt = f'{nam}亮屏' if local_state else f'打开{nam}'
             await self.hass.services.async_call(DOMAIN, 'intelligent_speaker', {
                 'entity_id': xai.entity_id,
@@ -906,12 +908,12 @@ class MitvMediaPlayerEntity(MiotMediaPlayerEntity):
             elif xai := self.bind_xiaoai:
                 return await self.hass.services.async_call(DOMAIN, 'intelligent_speaker', {
                     'entity_id': xai.entity_id,
-                    'text': f'{self.mitv_name}熄屏',
+                    'text': f'{self.mitv_name}熄屏',  # voice command: "<tv> screen off"
                     'execute': True,
                     'silent': self.custom_config_bool('xiaoai_silent', True),
                 })
             elif act:
-                return await self.async_call_action(act, ['熄屏'])
+                return await self.async_call_action(act, ['熄屏'])  # voice command: "screen off"
         return await super().async_turn_off()
 
     async def async_play_media(self, media_type, media_id, **kwargs):

@@ -37,7 +37,6 @@ from .core.utils import (
     DeviceException,
     get_customize_via_entity,
     get_customize_via_model,
-    in_china,
     async_analytics_track_event,
 )
 from .core.const import SUPPORTED_DOMAINS, CLOUD_SERVERS, CONF_XIAOMI_CLOUD
@@ -65,9 +64,9 @@ DEFAULT_INTERVAL = 30
 ENTRY_VERSION = 0.3
 
 CONN_MODES = {
-    'auto': 'Automatic (自动模式)',
-    'local': 'Local (本地模式)',
-    'cloud': 'Cloud (云端模式)',
+    'auto': 'Automatic',
+    'local': 'Local',
+    'cloud': 'Cloud',
 }
 
 
@@ -268,8 +267,8 @@ class BaseFlowHandler:
                     else:
                         vls[f][v] = f'{des} ({grp[v]})'
             ies = {
-                'exclude': 'Exclude (排除)',
-                'include': 'Include (包含)',
+                'exclude': 'Exclude',
+                'include': 'Include',
             }
             for f in fls:
                 if not vls.get(f):
@@ -294,14 +293,10 @@ class BaseFlowHandler:
         tip = ''
         if user_input.get(CONF_CONN_MODE) == 'local':
             url = 'https://github.com/al-one/hass-xiaomi-miot/issues/100#issuecomment-855183156'
-            if user_input.get(CONF_SERVER_COUNTRY) == 'cn':
-                tip = '⚠️ 在本地模式下，所有包含的设备都将通过本地miot协议连接，如果包含了不支持本地miot协议的设备，其实体会不可用，' \
-                      f'建议只选择[支持本地模式的设备]({url})。'
-            else:
-                tip = '⚠️ In the local mode, all included devices will be connected via the local miot protocol.' \
-                      'If the devices that does not support the local miot protocol are included,' \
-                      'they will be unavailable. It is recommended to include only ' \
-                      f'[the devices that supports the local mode]({url}).'
+            tip = '⚠️ In the local mode, all included devices will be connected via the local miot protocol. ' \
+                  'If devices that do not support the local miot protocol are included, ' \
+                  'they will be unavailable. It is recommended to include only ' \
+                  f'[the devices that support the local mode]({url}).'
         self.placeholders['tip'] = tip
         return schema
 
@@ -341,13 +336,13 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
         if prev_action == 'cloud':
             prev_action = 'account'
         actions = {
-            'account': 'Add devices using Mi Account (账号集成)',
-            'token': 'Add device using host/token (局域网集成)',
+            'account': 'Add devices using Mi Account',
+            'token': 'Add device using host/token',
         }
         if self.hass.data[DOMAIN].get('entities', {}):
             actions.update({
-                'customizing_device': 'Customizing device (自定义设备) <推荐>',
-                'customizing_entity': 'Customizing entity (自定义实体)',
+                'customizing_device': 'Customizing device <recommended>',
+                'customizing_entity': 'Customizing entity',
             })
         return self.async_show_form(
             step_id='user',
@@ -964,8 +959,7 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
                 else:
                     tip = f'None entities in `{domain}`'
             else:
-                tip = ('⚠️ 自定义实体后续可能会弃用，推荐通过设备型号**自定义设备**。\n'
-                       'The Customization of entity may be deprecated in the future, '
+                tip = ('⚠️ The customization of entity may be deprecated in the future, '
                        'it is recommended to customize the device through the device model.')
                 schema.update({
                     vol.Required('domain', default=user_input.get('domain', vol.UNDEFINED)): vol.In(SUPPORTED_DOMAINS),
@@ -1013,12 +1007,9 @@ class XiaomiMiotFlowHandler(config_entries.ConfigFlow, BaseFlowHandler, domain=D
 
         if last_step := self.context.get('last_step', last_step):
             doc = 'https://github.com/al-one/hass-xiaomi-miot/issues/600'
-            if in_china(self.hass):
-                tip = f'[📚 自定义选项说明文档]({doc})\n\n------\n{tip}'
-            else:
-                tip = f'[❓ Need Help]({doc})\n\n------\n{tip}'
+            tip = f'[❓ Need Help]({doc})\n\n------\n{tip}'
             if not options:
-                tip += f'\n\n无可用的自定义选项。' if in_china(self.hass) else f'\n\nNo customizable options are available.'
+                tip += '\n\nNo customizable options are available.'
 
             customizes.pop('extend_miot_specs', None)
             self.context['yaml_mode'] = user_input.get('yaml_mode')

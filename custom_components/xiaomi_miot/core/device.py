@@ -1322,8 +1322,7 @@ class Device(CustomConfigHelper):
             }
             offline_devices[self.info.unique_id] = odd
             tip = f'Some devices cannot be connected in the LAN, please check their IP ' \
-                  f'and make sure they are in the same subnet as the HA.\n\n' \
-                  f'一些设备无法通过局域网连接，请检查它们的IP，并确保它们和HA在同一子网。\n'
+                  f'and make sure they are in the same subnet as the HA.\n'
             for d in offline_devices.values():
                 device = d.get('device')
                 if not device:
@@ -1334,7 +1333,7 @@ class Device(CustomConfigHelper):
                   '?type=issues&q=%22Unable+to+discover+the+device%22'
             tip += f'[Known issues]({url})'
             url = 'https://github.com/al-one/hass-xiaomi-miot/issues/500#offline'
-            tip += f' | [了解更多]({url})'
+            tip += f' | [Learn more]({url})'
             persistent_notification.async_create(
                 self.hass,
                 tip,

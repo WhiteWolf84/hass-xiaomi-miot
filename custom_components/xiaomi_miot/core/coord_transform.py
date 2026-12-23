@@ -4,19 +4,19 @@ https://github.com/wandergis/coordTransform_py/blob/master/coordTransform_utils.
 import math
 from math import pi
 
-a = 6378245.0  # 长半轴
-ee = 0.00669342162296594323  # 偏心率平方
+a = 6378245.0  # semi-major axis
+ee = 0.00669342162296594323  # eccentricity squared
 x_pi = pi * 3000.0 / 180.0
 
 
 def wgs84_to_gcj02(lng, lat):
     """
-    WGS84转GCJ02(火星坐标系)
-    :param lng:WGS84坐标系的经度
-    :param lat:WGS84坐标系的纬度
-    :return:火星坐标
+    WGS84 to GCJ02 (the obfuscated coordinates used in China)
+    :param lng: WGS84 longitude
+    :param lat: WGS84 latitude
+    :return: GCJ02 coordinates
     """
-    if out_of_china(lng, lat):  # 判断是否在国内
+    if out_of_china(lng, lat):  # not obfuscated outside China
         return [lng, lat]
     dlat = _transformlat(lng - 105.0, lat - 35.0)
     dlng = _transformlng(lng - 105.0, lat - 35.0)
@@ -38,10 +38,10 @@ def wgs84_to_bd09(lon, lat):
 
 def gcj02_to_wgs84(lng, lat):
     """
-    GCJ02(火星坐标系)转GPS84
-    :param lng:火星坐标系的经度
-    :param lat:火星坐标系纬度
-    :return:原始坐标
+    GCJ02 to WGS84
+    :param lng: GCJ02 longitude
+    :param lat: GCJ02 latitude
+    :return: WGS84 coordinates
     """
     if out_of_china(lng, lat):
         return [lng, lat]
@@ -60,11 +60,10 @@ def gcj02_to_wgs84(lng, lat):
 
 def gcj02_to_bd09(lng, lat):
     """
-    火星坐标系(GCJ-02)转百度坐标系(BD-09)
-    谷歌、高德——>百度
-    :param lng:火星坐标经度
-    :param lat:火星坐标纬度
-    :return:百度坐标
+    GCJ02 (Google, Amap) to BD09 (Baidu)
+    :param lng: GCJ02 longitude
+    :param lat: GCJ02 latitude
+    :return: BD09 coordinates
     """
     z = math.sqrt(lng * lng + lat * lat) + 0.00002 * math.sin(lat * x_pi)
     theta = math.atan2(lat, lng) + 0.000003 * math.cos(lng * x_pi)
@@ -75,11 +74,10 @@ def gcj02_to_bd09(lng, lat):
 
 def bd09_to_gcj02(bd_lon, bd_lat):
     """
-    百度坐标系(BD-09)转火星坐标系(GCJ-02)
-    百度——>谷歌、高德
-    :param bd_lat:百度坐标纬度
-    :param bd_lon:百度坐标经度
-    :return:转换后的坐标列表形式
+    BD09 (Baidu) to GCJ02 (Google, Amap)
+    :param bd_lat: BD09 latitude
+    :param bd_lon: BD09 longitude
+    :return: GCJ02 coordinates as a list
     """
     x = bd_lon - 0.0065
     y = bd_lat - 0.006

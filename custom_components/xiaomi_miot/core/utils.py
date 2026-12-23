@@ -2,7 +2,6 @@ import os
 import re
 import json
 import math
-import locale
 import aiohttp
 import asyncio
 import tzlocal
@@ -240,17 +239,6 @@ def local_zone(hass=None):
     except KeyError:
         pass
     return DEFAULT_TIME_ZONE
-
-
-def in_china(hass=None):
-    if isinstance(hass, HomeAssistant):
-        if hass.config.time_zone in ['Asia/Shanghai', 'Asia/Hong_Kong']:
-            return True
-    try:
-        return f'{locale.getdefaultlocale()[0]}'[:3] == 'zh_'
-    except (TypeError, ValueError, IndexError):
-        # no locale configured, or one that does not parse
-        return False
 
 
 def wildcard_models(model):
