@@ -107,6 +107,12 @@ def _thermostat(make_device, load_miot_spec):
     )
 
 
+def _shown(entity):
+    """The attributes as the state carries them: since 2026.12 the unit is a
+    capability, before that it was part of the state attributes."""
+    return {**entity.capability_attributes, **entity.state_attributes}
+
+
 async def test_the_state_stays_in_celsius_on_a_metric_system(hass, make_device, load_miot_spec):
     hass.config.units = METRIC_SYSTEM
     entity = _thermostat(make_device, load_miot_spec)
@@ -116,7 +122,7 @@ async def test_the_state_stays_in_celsius_on_a_metric_system(hass, make_device, 
     assert entity.native_temperature_unit == UnitOfTemperature.CELSIUS
     assert entity.native_target_temperature == 20
     assert entity.state_attributes['temperature'] == 20
-    assert entity.state_attributes['temperature_unit'] == UnitOfTemperature.CELSIUS
+    assert _shown(entity)['temperature_unit'] == UnitOfTemperature.CELSIUS
     assert (entity.min_temp, entity.max_temp) == (5, 50)
 
 
@@ -129,7 +135,7 @@ async def test_the_base_class_converts_once_to_the_system_unit(hass, make_device
 
     assert entity.native_target_temperature == 20
     assert entity.state_attributes['temperature'] == 68
-    assert entity.state_attributes['temperature_unit'] == UnitOfTemperature.FAHRENHEIT
+    assert _shown(entity)['temperature_unit'] == UnitOfTemperature.FAHRENHEIT
     capabilities = entity.capability_attributes
     assert (capabilities['min_temp'], capabilities['max_temp']) == (41, 122)
 

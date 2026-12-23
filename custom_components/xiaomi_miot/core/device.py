@@ -408,19 +408,23 @@ class Device(CustomConfigHelper):
         return connections
 
     @property
+    def manufacturer(self):
+        return (self.model or 'Xiaomi').split('.', 1)[0]
+
+    @property
     def hass_device_info(self):
-        device_info = {
-            'identifiers': self.identifiers,
-            'connections': self.connections,
-            'name': self.name,
-            'model': self.model,
-            'manufacturer': (self.model or 'Xiaomi').split('.', 1)[0],
-            'sw_version': self.sw_version,
-            'suggested_area': self.info.room_name,
-            'configuration_url': f'https://home.miot-spec.com/s/{self.model}',
-        }
+        device_info = dr.DeviceInfo(
+            identifiers=self.identifiers,
+            connections=self.connections,
+            name=self.name,
+            model=self.model,
+            manufacturer=self.manufacturer,
+            sw_version=self.sw_version,
+            suggested_area=self.info.room_name,
+            configuration_url=f'https://home.miot-spec.com/s/{self.model}',
+        )
         if self._proxy_device and (parent := self._proxy_device.hass_device):
-            device_info['via_device_id'] = parent.id
+            device_info.via_device_id = parent.id
         return device_info
 
     @property

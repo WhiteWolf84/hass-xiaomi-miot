@@ -31,8 +31,10 @@ def test_device_info_omits_empty_via_device(hass):
     """Do not pass the deprecated via_device key for standalone devices."""
     device = _make_device(hass, unique_id="aa:bb:cc:dd:ee:01")
 
-    assert "via_device" not in device.hass_device_info
-    assert "via_device_id" not in device.hass_device_info
+    device_info = device.hass_device_info
+    assert isinstance(device_info, dr.DeviceInfo)
+    assert "via_device" not in device_info.as_dict()
+    assert "via_device_id" not in device_info.as_dict()
 
 
 def test_device_info_uses_parent_device_id(hass):
@@ -53,8 +55,8 @@ def test_device_info_uses_parent_device_id(hass):
     registry.async_get_device_by_identifier.assert_called_once_with(
         next(iter(parent.identifiers)), parent.entry.id
     )
-    assert device_info["via_device_id"] == parent_entry.id
-    assert "via_device" not in device_info
+    assert device_info.via_device_id == parent_entry.id
+    assert "via_device" not in device_info.as_dict()
 
 
 def test_hass_device_uses_unambiguous_identifier_lookup(hass):

@@ -72,7 +72,9 @@ def test_climate_native_and_display_units(
     assert attrs["current_temperature"] == pytest.approx(shown_current)
     assert attrs["temperature"] == pytest.approx(shown_target)
     if NEW_API:
-        assert attrs["temperature_unit"] == system.temperature_unit
+        # A state attribute until 2026.11, a capability since 2026.12.
+        shown = {**entity.capability_attributes, **attrs}
+        assert shown["temperature_unit"] == system.temperature_unit
     entity.set_state(
         {
             entity._conv_current_temp.full_name: current + 1,

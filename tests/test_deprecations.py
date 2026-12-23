@@ -14,6 +14,8 @@ below are on the module and the class, not on a running entity.
 """
 import ast
 import inspect
+import re
+from pathlib import Path
 
 import homeassistant.const as ha_const
 
@@ -104,3 +106,17 @@ def test_the_config_flow_no_longer_uses_the_connection_class():
     }
     assert not [name for name in names if name.startswith('CONN_CLASS_')]
     assert 'CONNECTION_CLASS' not in names
+
+
+# --- device info -------------------------------------------------------------
+
+def test_no_entity_reads_its_device_info_like_a_mapping():
+    """`DeviceInfo` is a dataclass: reading it like the dict it used to be warns
+    since HA 2026.12 and stops working in 2027.12."""
+    root = Path(inspect.getsourcefile(miot_spec)).parent.parent
+    offenders = [
+        f'{path.name}: {match}'
+        for path in root.rglob('*.py')
+        for match in re.findall(r'\.device_info(?:\.get\(|\[)[^\n]*', path.read_text(encoding='utf-8'))
+    ]
+    assert not offenders

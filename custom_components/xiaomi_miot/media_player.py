@@ -712,14 +712,14 @@ class MitvMediaPlayerEntity(MiotMediaPlayerEntity):
 
     @property
     def mitv_name(self):
-        nam = self.device_info.get('name', '')
+        nam = self.device_name
         if not nam or not RE_CJK.search(nam):
             nam = None
         nam = self.custom_config('television_name') or nam
         if not nam:
             sta = self.hass.states.get(self.entity_id)
             nam = sta.attributes.get(ATTR_FRIENDLY_NAME) if sta else None
-        return nam or self.device_info.get('name', '电视')
+        return nam or self.device_name
 
     @property
     def bind_xiaoai(self):

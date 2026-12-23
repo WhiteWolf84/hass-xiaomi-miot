@@ -7,7 +7,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.entity import Entity, EntityCategory
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
-from homeassistant.helpers.typing import UNDEFINED
 
 from .const import DOMAIN
 from .naming import entity_own_name, spec_entity_name
@@ -267,7 +266,7 @@ class XEntity(BasicEntity):
             return self._attr_name
         if self.platform_data is not None:
             name = super().name
-            if name is not None and name is not UNDEFINED:
+            if isinstance(name, str):  # neither None nor undefined
                 return name
         return self._spec_name
 

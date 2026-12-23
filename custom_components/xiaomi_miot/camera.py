@@ -128,7 +128,7 @@ class BaseCameraEntity(Camera):
 
     @property
     def brand(self):
-        return self.device_info.get('manufacturer')
+        return self.device.manufacturer
 
     @property
     def is_doorbell(self):
@@ -261,7 +261,7 @@ class BaseCameraEntity(Camera):
             return None
         pms = {
             'did': str(self.device.did),
-            'model': self.device_info.get('model'),
+            'model': self.device.model,
             'fileId': fileId,
             'isAlarm': not not isAlarm,
             'videoCodec': videoCodec,
@@ -299,8 +299,8 @@ class CameraEntity(XEntity, BaseCameraEntity):
 
     def on_init(self):
         BaseCameraEntity.__init__(self, self.hass)
-        self._attr_brand = self.device_info.get('manufacturer')
-        self._attr_model = self.device_info.get('model')
+        self._attr_brand = self.device.manufacturer
+        self._attr_model = self.device.model
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
