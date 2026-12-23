@@ -4,10 +4,19 @@
   "after_dependencies": [
     "homekit"
   ],
+  "categories": [
+    "hubs_protocols.smart_home_hubs",
+    "climate.air_purifiers_humidifiers",
+    "appliances_cleaning.cleaning"
+  ],
   "codeowners": [
     "@WhiteWolf84"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
   "dependencies": [
     "http",
     "intent",
