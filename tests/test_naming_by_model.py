@@ -247,6 +247,9 @@ async def setup_dehumidifier(hass, load_miot_spec, device_name):
     entry.add_to_hass(hass)
 
     async def async_init_from_fixture(device):
+        # like the real one, which a device registry event may call again
+        if device.spec:
+            return
         device.spec = load_miot_spec('xiaomi.derh.lite.json')
         device.init_converters()
 

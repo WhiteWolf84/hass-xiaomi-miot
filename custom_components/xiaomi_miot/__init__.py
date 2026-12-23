@@ -311,7 +311,7 @@ async def async_setup_xiaomi_cloud(hass: hass_core.HomeAssistant, config_entry: 
         _LOGGER.error('Setup xiaomi cloud for user: %s failed: %s', username, exc)
         return False
     if not devices:
-        _LOGGER.warning('None device in xiaomi cloud: %s', username)
+        _LOGGER.debug('No Xiaomi cloud devices matched the configured filters for %s', username)
     else:
         _LOGGER.debug('Setup xiaomi cloud for user: %s, %s devices', username, len(devices))
     for d in devices.values():
@@ -624,14 +624,15 @@ async def _handle_device_registry_event(hass: hass_core.HomeAssistant):
         )
         if not device or not device.identifiers:
             return
-        identifier = next(iter(device.identifiers))
-        if identifier[0] != DOMAIN:
+        identifiers = {identifier for identifier in device.identifiers if identifier[0] == DOMAIN}
+        if not identifiers:
             return
         miot_device = None
         if config_entry and (entry := HassEntry.from_entry_id(hass, config_entry.entry_id)):
             for d in entry.devices.values():
-                if d.identifiers == device.identifiers:
+                if matched := d.identifiers.intersection(identifiers):
                     miot_device = d
+                    identifier = next(iter(matched))
                     break
         if action == 'update' and device.name_by_user in ['delete', 'remove', '删除']:
             # remove from Hass
@@ -643,9 +644,9 @@ async def _handle_device_registry_event(hass: hass_core.HomeAssistant):
             return
         miot_device.log.info('Device registry updated: %s', [action, identifier, device.disabled])
         if device.disabled and miot_device.coordinators:
-            await miot_device.async_unload()
+            await miot_device.async_unload(unload_spec=False)
         if not device.disabled and not miot_device.coordinators:
-            await miot_device.init_coordinators()
+            await miot_device.async_init()
     hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, updated)
 
 
@@ -653,11 +654,14 @@ async def async_remove_config_entry_device(hass: hass_core.HomeAssistant, config
     """Supported from Hass v2022.3"""
     entry = HassEntry.init(hass, config_entry)
     cloud_device = None
-    identifier = next(iter(device.identifiers))
-    if len(identifier) >= 2 and identifier[0] == DOMAIN:
+    for identifier in device.identifiers:
+        if identifier[0] != DOMAIN:
+            continue
         mac = identifier[1].split('-')[0]
         if mac:
             cloud_device = await entry.get_cloud_device(mac=mac.upper())
+            if cloud_device:
+                break
     data = {**entry.entry.data}
     for typ in (['did'] if cloud_device else []):
         filter_typ = data.get(f'filter_{typ}')
@@ -947,6 +951,8 @@ class MiotEntityInterface:
 
 
 class MiotEntity(MiioEntity):
+    _entity_domain = DOMAIN
+
     def __init__(self, miot_service=None, device=None, **kwargs):
         self._config = dict(kwargs.get('config') or {})
         name = kwargs.get(CONF_NAME) or self._config.get(CONF_NAME) or ''

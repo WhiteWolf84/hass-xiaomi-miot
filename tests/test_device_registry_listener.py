@@ -43,7 +43,7 @@ def miot_device(hass):
         identifiers=IDENTIFIERS,
         coordinators=[object()],
         async_unload=AsyncMock(),
-        init_coordinators=AsyncMock(),
+        async_init=AsyncMock(),
         log=Mock(),
     )
     hass_entry.devices["14:d8:81:9c:f5:9c"] = device
@@ -60,7 +60,7 @@ async def test_own_device_is_found(hass, listener, miot_device):
 
     await listener("update", device.id)
 
-    miot_device.device.async_unload.assert_awaited_once()
+    miot_device.device.async_unload.assert_awaited_once_with(unload_spec=False)
 
 
 async def test_device_of_another_domain_is_ignored(hass, listener, miot_device):
@@ -97,7 +97,7 @@ async def test_unknown_and_removed_ids_are_ignored(hass, listener, miot_device):
     await listener("update", "no-such-device")
 
     miot_device.device.async_unload.assert_not_awaited()
-    miot_device.device.init_coordinators.assert_not_awaited()
+    miot_device.device.async_init.assert_not_awaited()
 
 
 async def test_child_device_is_ignored(hass, listener, miot_device):

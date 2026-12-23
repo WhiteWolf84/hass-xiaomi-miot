@@ -96,6 +96,7 @@ class MiotTrackerEntity(MiotEntity, BaseTrackerEntity):
     `location_name` and `battery_level` is deprecated and stops working in HA 2027.7.
     """
 
+    _entity_domain = ENTITY_DOMAIN
     _attr_latitude = None
     _attr_longitude = None
     _attr_location_accuracy = 0
